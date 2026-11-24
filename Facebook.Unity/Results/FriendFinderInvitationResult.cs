@@ -42,5 +42,12 @@ namespace Facebook.Unity
         }
 
         public IList<FriendFinderInviation> Invitations { get; private set; }
+
+        internal static FriendFinderInvitationResult CreateEmpty()
+        {
+            var result = new Dictionary<string, object>();
+            result[InvitationsKey] = new List<FriendFinderInviation>();
+            return new FriendFinderInvitationResult(new ResultContainer(result));
+        }
     }
 }

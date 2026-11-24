@@ -865,19 +865,40 @@ namespace Facebook.Unity
             FacebookImpl.ShowRewardedVideo(placementID, callback);
         }
 
+        /// <summary>
+        /// Deprecated: Player Finder has been discontinued. The callback is invoked
+        /// immediately with an empty result and no dialog is shown.
+        /// </summary>
         public static void OpenFriendFinderDialog(FacebookDelegate<IGamingServicesFriendFinderResult> callback)
         {
-            FacebookImpl.OpenFriendFinderDialog(callback);
+            if (callback != null)
+            {
+                callback(GamingServicesFriendFinderResult.CreateEmpty());
+            }
         }
 
+        /// <summary>
+        /// Deprecated: Player Finder has been discontinued. The callback is invoked
+        /// immediately with an empty invitation list.
+        /// </summary>
         public static void GetFriendFinderInvitations(FacebookDelegate<IFriendFinderInvitationResult> callback)
         {
-            FacebookImpl.GetFriendFinderInvitations(callback);
+            if (callback != null)
+            {
+                callback(FriendFinderInvitationResult.CreateEmpty());
+            }
         }
 
+        /// <summary>
+        /// Deprecated: Player Finder has been discontinued. The callback is invoked
+        /// immediately with an empty invitation list.
+        /// </summary>
         public static void DeleteFriendFinderInvitation(string invitationId, FacebookDelegate<IFriendFinderInvitationResult> callback)
         {
-            FacebookImpl.DeleteFriendFinderInvitation(invitationId, callback);
+            if (callback != null)
+            {
+                callback(FriendFinderInvitationResult.CreateEmpty());
+            }
         }
 
         public static void ScheduleAppToUserNotification(string title, string body, Uri media, int timeInterval, string payload, FacebookDelegate<IScheduleAppToUserNotificationResult> callback)
@@ -1439,9 +1460,16 @@ namespace Facebook.Unity
                 Mobile.MobileFacebookImpl.ShowRewardedVideo(placementID, callback);
             }
 
+            /// <summary>
+            /// Deprecated: Player Finder has been discontinued. The callback is invoked
+            /// immediately with an empty result and no dialog is shown.
+            /// </summary>
             public static void OpenFriendFinderDialog(FacebookDelegate<IGamingServicesFriendFinderResult> callback)
             {
-                Mobile.MobileFacebookImpl.OpenFriendFinderDialog(callback);
+                if (callback != null)
+                {
+                    callback(GamingServicesFriendFinderResult.CreateEmpty());
+                }
             }
 
             public static void ScheduleAppToUserNotification(string title, string body, Uri media, int timeInterval, string payload, FacebookDelegate<IScheduleAppToUserNotificationResult> callback)

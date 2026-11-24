@@ -29,5 +29,10 @@ namespace Facebook.Unity
         {
 
         }
+
+        internal static GamingServicesFriendFinderResult CreateEmpty()
+        {
+            return new GamingServicesFriendFinderResult(new ResultContainer(new Dictionary<string, object>()));
+        }
     }
 }

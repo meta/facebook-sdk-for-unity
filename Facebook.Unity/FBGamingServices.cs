@@ -37,12 +37,16 @@ namespace Facebook.Unity
     public sealed class FBGamingServices : ScriptableObject
     {
         /// <summary>
-        /// Opens the Friend Finder Dialog
+        /// Deprecated: Player Finder has been discontinued. The callback is invoked
+        /// immediately with an empty result and no dialog is shown.
         /// </summary>
-        /// <param name="callback">A callback for when the Dialog is closed.</param>
+        /// <param name="callback">A callback invoked with an empty result.</param>
         public static void OpenFriendFinderDialog(FacebookDelegate<IGamingServicesFriendFinderResult> callback)
         {
-            MobileFacebookImpl.OpenFriendFinderDialog(callback);
+            if (callback != null)
+            {
+                callback(GamingServicesFriendFinderResult.CreateEmpty());
+            }
         }
 
         /// <summary>

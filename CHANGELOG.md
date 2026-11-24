@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+- Player Finder (Friend Finder) has been discontinued. `FBGamingServices.OpenFriendFinderDialog`,
+  `FB.OpenFriendFinderDialog`, `FB.Mobile.OpenFriendFinderDialog`, `FB.GetFriendFinderInvitations`
+  and `FB.DeleteFriendFinderInvitation` no longer open a dialog or call the network; they invoke
+  the callback immediately with an empty result. These methods will be removed in a future release.
+
 ## [19.0.1]
 
 ### Changed
