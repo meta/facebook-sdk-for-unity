@@ -28,6 +28,8 @@ namespace Facebook.Unity.Tests.Mobile.IOS
 
     internal class MockIOS : MockWrapper, IIOSWrapper
     {
+        public AuthenticationToken AuthenticationToken { get; set; }
+
         public void Init(
             string appId,
             bool frictionlessRequests,
@@ -93,7 +95,7 @@ namespace Facebook.Unity.Tests.Mobile.IOS
         public AuthenticationToken CurrentAuthenticationToken()
         {
             this.LogMethodCall();
-            return null;
+            return this.AuthenticationToken;
         }
 
         public Profile CurrentProfile()

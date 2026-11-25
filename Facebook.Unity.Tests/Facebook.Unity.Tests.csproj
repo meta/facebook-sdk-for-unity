@@ -85,6 +85,7 @@
     <Compile Include="Mobile\LimitedLoginRefresh.cs" />
     <Compile Include="Mobile\IOS\AccessTokenRefresh.cs" />
     <Compile Include="Mobile\IOS\LimitedLoginRefresh.cs" />
+    <Compile Include="Mobile\IOS\GraphAPI.cs" />
     <Compile Include="Mobile\Android\AccessTokenRefresh.cs" />
     <Compile Include="TestUtilities.cs" />
     <Compile Include="Init.cs" />

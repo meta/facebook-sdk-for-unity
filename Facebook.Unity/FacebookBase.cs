@@ -133,8 +133,7 @@ namespace Facebook.Unity
             inputFormData = (formData != null) ? this.CopyByValue(formData) : new Dictionary<string, string>();
             if (!inputFormData.ContainsKey(Constants.AccessTokenKey) && !query.Contains("access_token="))
             {
-                inputFormData[Constants.AccessTokenKey] =
-                    FB.IsLoggedIn ? AccessToken.CurrentAccessToken.TokenString : string.Empty;
+                inputFormData[Constants.AccessTokenKey] = FacebookBase.LoggedInAccessTokenString();
             }
 
             FBUnityUtility.AsyncRequestStringWrapper.Request(this.GetGraphUrl(query), method, inputFormData, callback);
@@ -205,6 +204,13 @@ namespace Facebook.Unity
         public abstract void OnAppRequestsComplete(ResultContainer resultContainer);
 
         public abstract void OnShareLinkComplete(ResultContainer resultContainer);
+
+        internal static string LoggedInAccessTokenString()
+        {
+            // iOS Limited Login is logged in with only an authentication token.
+            AccessToken token = AccessToken.CurrentAccessToken;
+            return FB.IsLoggedIn && token != null ? token.TokenString : string.Empty;
+        }
 
         protected void ValidateAppRequestArgs(
             string message,
