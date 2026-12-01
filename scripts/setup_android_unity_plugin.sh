@@ -19,7 +19,7 @@
 
 # shellcheck disable=SC2039
 
-. $(dirname $0)/common.sh
+. "$(dirname "$0")/common.sh"
 
 source "$PROJECT_ROOT/scripts/build.properties"
 
@@ -70,7 +70,7 @@ if [ "$localBuild" = true ]; then
     mkdir -p "$FB_WRAPPER_LIB_PATH" || die "Failed to create wrapper libs folder"
   fi
   info "Step 2.1 - Build local Facebook Gaming Services Android SDK at '$FB_ANDROID_SDK_PATH'"
-  pushd $FB_ANDROID_SDK_PATH
+  pushd "$FB_ANDROID_SDK_PATH"
   ./gradlew :facebook-gamingservices:assemble || die "Failed to build Facebook Gaming Services Android SDK"
   popd
   info "Step 2.2 - Copy $FB_ANDROID_SDK_AAR to $FB_WRAPPER_LIB_PATH/$FB_GS_SDK_AAR_NAME folder"
@@ -88,9 +88,9 @@ if [ ! -d "$UNITY_PLUGIN_FACEBOOK" ]; then
   mkdir -p "$UNITY_PLUGIN_FACEBOOK" || die "Failed to make unity plugin lib folder"
 fi
 # clean the unity lib folder
-rm -rf $UNITY_PLUGIN_FACEBOOK/*.jar
-rm -rf $UNITY_PLUGIN_FACEBOOK/*.aar
-rm -rf $UNITY_PLUGIN_FACEBOOK/*.meta
+rm -rf "$UNITY_PLUGIN_FACEBOOK"/*.jar
+rm -rf "$UNITY_PLUGIN_FACEBOOK"/*.aar
+rm -rf "$UNITY_PLUGIN_FACEBOOK"/*.meta
 
 # Copy aars
 cp "$FB_ANDROID_SDK_WRAPPER" "$UNITY_PLUGIN_FACEBOOK" || die 'Failed to copy wrapper to unity plugin folder'

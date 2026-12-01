@@ -43,16 +43,16 @@ set_name(){
   fix_meta "$2.meta"
 }
 
-set_name $UNITY_CSPROJ/Google.IOSResolver*.dll "$UNITY_CSPROJ/Google.IOSResolver.dll"
-set_name $UNITY_CSPROJ/Google.IOSResolver*.dll.mdb "$UNITY_CSPROJ/Google.IOSResolver.dll.mdb"
-set_name $UNITY_CSPROJ/Google.JarResolver*.dll "$UNITY_CSPROJ/Google.JarResolver.dll"
-set_name $UNITY_CSPROJ/Google.JarResolver*.dll.mdb "$UNITY_CSPROJ/Google.JarResolver.dll.mdb"
-set_name $UNITY_CSPROJ/Google.PackageManagerResolver*.dll "$UNITY_CSPROJ/Google.PackageManagerResolver.dll"
-set_name $UNITY_CSPROJ/Google.PackageManagerResolver*.dll.mdb "$UNITY_CSPROJ/Google.PackageManagerResolver.dll.mdb"
-set_name $UNITY_CSPROJ/Google.VersionHandlerImpl*.dll "$UNITY_CSPROJ/Google.VersionHandlerImpl.dll"
-set_name $UNITY_CSPROJ/Google.VersionHandlerImpl*.dll.mdb "$UNITY_CSPROJ/Google.VersionHandlerImpl.dll.mdb"
+set_name "$UNITY_CSPROJ"/Google.IOSResolver*.dll "$UNITY_CSPROJ/Google.IOSResolver.dll"
+set_name "$UNITY_CSPROJ"/Google.IOSResolver*.dll.mdb "$UNITY_CSPROJ/Google.IOSResolver.dll.mdb"
+set_name "$UNITY_CSPROJ"/Google.JarResolver*.dll "$UNITY_CSPROJ/Google.JarResolver.dll"
+set_name "$UNITY_CSPROJ"/Google.JarResolver*.dll.mdb "$UNITY_CSPROJ/Google.JarResolver.dll.mdb"
+set_name "$UNITY_CSPROJ"/Google.PackageManagerResolver*.dll "$UNITY_CSPROJ/Google.PackageManagerResolver.dll"
+set_name "$UNITY_CSPROJ"/Google.PackageManagerResolver*.dll.mdb "$UNITY_CSPROJ/Google.PackageManagerResolver.dll.mdb"
+set_name "$UNITY_CSPROJ"/Google.VersionHandlerImpl*.dll "$UNITY_CSPROJ/Google.VersionHandlerImpl.dll"
+set_name "$UNITY_CSPROJ"/Google.VersionHandlerImpl*.dll.mdb "$UNITY_CSPROJ/Google.VersionHandlerImpl.dll.mdb"
 
-cp "$UNITY_CSPROJ/external-dependency-manager_version-1.2.166_manifest.txt" $UNITY_CSPROJ/tmp.txt
+cp "$UNITY_CSPROJ/external-dependency-manager_version-1.2.166_manifest.txt" "$UNITY_CSPROJ/tmp.txt"
 ## TO DO: obtain the dependency version dinamically
 sed s/_v1.2.166././g "$UNITY_CSPROJ/tmp.txt" > "$UNITY_CSPROJ/external-dependency-manager_version-1.2.166_manifest.txt"
 rm "$UNITY_CSPROJ/tmp.txt"
