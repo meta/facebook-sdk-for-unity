@@ -428,6 +428,49 @@ namespace Facebook.Unity.Canvas
             }
         }
 
+        internal static IList<string> GetGrantedPermissions(IDictionary<string, object> permissionsJson)
+        {
+            IList<string> permissions = new List<string>();
+            IList<object> data;
+            if (permissionsJson.TryGetValue("data", out data))
+            {
+                foreach (var permission in data)
+                {
+                    var permissionDictionary = permission as IDictionary<string, object>;
+                    if (permissionDictionary != null)
+                    {
+                        string status;
+                        if (!permissionDictionary.TryGetValue("status", out status))
+                        {
+                            FacebookLogger.Warn("Didn't find status in permissions result");
+                        }
+                        else if (status.Equals("granted", StringComparison.InvariantCultureIgnoreCase))
+                        {
+                            string permissionName;
+                            if (permissionDictionary.TryGetValue("permission", out permissionName))
+                            {
+                                permissions.Add(permissionName);
+                            }
+                            else
+                            {
+                                FacebookLogger.Warn("Didn't find permission name");
+                            }
+                        }
+                    }
+                    else
+                    {
+                        FacebookLogger.Warn("Failed to case permission dictionary");
+                    }
+                }
+            }
+            else
+            {
+                FacebookLogger.Warn("Failed to extract data from permissions");
+            }
+
+            return permissions;
+        }
+
         private static void FormatAuthResponse(ResultContainer result, Utilities.Callback<ResultContainer> callback)
         {
             if (result.ResultDictionary == null)
@@ -460,46 +503,8 @@ namespace Facebook.Unity.Canvas
                     IDictionary<string, object> permissionsJson;
                     if (r.ResultDictionary != null && r.ResultDictionary.TryGetValue("permissions", out permissionsJson))
                     {
-                        IList<string> permissions = new List<string>();
-                        IList<object> data;
-                        if (permissionsJson.TryGetValue("data", out data))
-                        {
-                            foreach (var permission in data)
-                            {
-                                var permissionDictionary = permission as IDictionary<string, object>;
-                                if (permissionDictionary != null)
-                                {
-                                    string status;
-                                    if (permissionDictionary.TryGetValue("status", out status)
-                                        && status.Equals("granted", StringComparison.InvariantCultureIgnoreCase))
-                                    {
-                                        string permissionName;
-                                        if (permissionDictionary.TryGetValue("permission", out permissionName))
-                                        {
-                                            permissions.Add(permissionName);
-                                        }
-                                        else
-                                        {
-                                            FacebookLogger.Warn("Didn't find permission name");
-                                        }
-                                    }
-                                    else
-                                    {
-                                        FacebookLogger.Warn("Didn't find status in permissions result");
-                                    }
-                                }
-                                else
-                                {
-                                    FacebookLogger.Warn("Failed to case permission dictionary");
-                                }
-                            }
-                        }
-                        else
-                        {
-                            FacebookLogger.Warn("Failed to extract data from permissions");
-                        }
-
-                        result.ResultDictionary[LoginResult.PermissionsKey] = permissions.ToCommaSeparateList();
+                        result.ResultDictionary[LoginResult.PermissionsKey] =
+                            CanvasFacebook.GetGrantedPermissions(permissionsJson).ToCommaSeparateList();
                     }
                     else
                     {

@@ -57,6 +57,7 @@
     <Compile Include="Canvas\Login.cs" />
     <Compile Include="Canvas\ShareLink.cs" />
     <Compile Include="Canvas\MockCanvas.cs" />
+    <Compile Include="Canvas\LoginPermissions.cs" />
     <Compile Include="MockWrapper.cs" />
     <Compile Include="Mobile\IOS\UserAgent.cs" />
     <Compile Include="Mobile\IOS\IOSTestAttribute.cs" />
