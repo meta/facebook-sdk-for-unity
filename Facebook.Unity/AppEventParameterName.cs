@@ -79,5 +79,11 @@ namespace Facebook.Unity
         /// App Event parameter for success.
         /// </summary>
         public const string Success = "fb_success";
+
+        /// <summary>
+        /// App Event parameter for the type of ad in an AdImpression or AdClick event,
+        /// such as "banner", "interstitial", "rewarded_video" or "native".
+        /// </summary>
+        public const string AdType = "ad_type";
     }
 }

@@ -36,6 +36,16 @@ namespace Facebook.Unity
         public const string ActivatedApp = "fb_mobile_activate_app";
 
         /// <summary>
+        /// App Event for a user clicking an ad.
+        /// </summary>
+        public const string AdClick = "AdClick";
+
+        /// <summary>
+        /// App Event for a user viewing an ad.
+        /// </summary>
+        public const string AdImpression = "AdImpression";
+
+        /// <summary>
         /// App Event for  added payment info.
         /// </summary>
         public const string AddedPaymentInfo = "fb_mobile_add_payment_info";
