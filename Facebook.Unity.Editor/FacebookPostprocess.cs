@@ -76,9 +76,10 @@ namespace Facebook.Unity.Editor
                     Debug.LogError("The default Unity Bundle Identifier (com.Company.ProductName) will not work correctly.");
                 }
 
+                // Only the debug key hash shown in Facebook Settings depends on this, so it mustn't fail the build.
                 if (!FacebookAndroidUtil.SetupProperly)
                 {
-                    Debug.LogError("Your Android setup is not correct. See Settings in Facebook menu.");
+                    Debug.LogWarning("Your Android setup is not correct. See Settings in Facebook menu.");
                 }
 
                 if (!ManifestMod.CheckManifest())
