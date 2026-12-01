@@ -75,6 +75,8 @@ namespace Facebook.Unity.Editor
             this.filePath = fullPath;
             XmlReaderSettings settings = new XmlReaderSettings();
             EnableDtdProcessing(settings);
+            // Accept the DOCTYPE without downloading the DTD, so offline builds don't fail.
+            settings.XmlResolver = null;
             XmlReader plistReader = XmlReader.Create(this.filePath, settings);
 
             XDocument doc = XDocument.Load(plistReader);

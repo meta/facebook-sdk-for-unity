@@ -23,6 +23,8 @@ namespace Facebook.Unity.Editor
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text;
+    using System.Xml;
     using System.Xml.Linq;
 
     public class PListDict : Dictionary<string, object>
@@ -52,7 +54,17 @@ namespace Facebook.Unity.Editor
             plistNode.SetAttributeValue("version", "1.0");
             XDocument file = new XDocument(declaration, docType);
             file.Add(plistNode);
-            file.Save(fileName);
+
+            // XDocument.Save(string) writes a UTF-8 byte order mark, which Info.plist shouldn't have.
+            var settings = new XmlWriterSettings
+            {
+                Encoding = new UTF8Encoding(false),
+                Indent = true,
+            };
+            using (var writer = XmlWriter.Create(fileName, settings))
+            {
+                file.Save(writer);
+            }
         }
 
         public XElement ParseValueForSave(object node)
