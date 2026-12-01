@@ -35,6 +35,11 @@ public class FBUnityLoginActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         LoginType type = (LoginType) getIntent().getSerializableExtra(LOGIN_TYPE);
         String loginParams = getIntent().getStringExtra(LOGIN_PARAMS);
+        // Started without the login extras, e.g. relaunched by the system: there's no login to run.
+        if (type == null) {
+            finish();
+            return;
+        }
         switch (type) {
             case READ:
                 FBLogin.loginWithReadPermissions(loginParams, this);
