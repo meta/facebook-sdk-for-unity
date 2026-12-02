@@ -40,10 +40,17 @@ namespace Facebook.Unity.Editor
 #endif
         private static string currentAsset = "";
 
+        private const string SdkAssetPrefix = "Assets/FacebookSDK/";
+
         static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
         {
             foreach (string str in importedAssets)
             {
+                if (!IsSdkAsset(str))
+                {
+                    continue;
+                }
+
                 currentAsset = str;
 
                 SetCanvasDllConfiguration("/Facebook.Unity.Canvas.dll");
@@ -89,6 +96,12 @@ namespace Facebook.Unity.Editor
                 SetWindowsDllConfiguration("/x64/XInputInterface.dll", WindowsArchitecture.x86_64);
                 SetWindowsDllConfiguration("/x64/zlib1.dll", WindowsArchitecture.x86_64);
             }
+        }
+
+        // Every plugin configured below lives under this prefix.
+        internal static bool IsSdkAsset(string assetPath)
+        {
+            return assetPath.StartsWith(SdkAssetPrefix, System.StringComparison.Ordinal);
         }
 
         private static PluginImporter GetPluginImporter(string path)

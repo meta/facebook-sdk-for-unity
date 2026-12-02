@@ -38,6 +38,7 @@
     <Compile Include="FacebookTestClass.cs" />
     <Compile Include="ProductImprovement.cs" />
     <Compile Include="BuildPostProcess\PlayModeBuildTargetTest.cs" />
+    <Compile Include="BuildPostProcess\FacebookImporterTest.cs" />
     <Compile Include="BuildPostProcess\ProductImprovementSettingsTest.cs" />
     <Compile Include="BuildPostProcess\PListParserTest.cs" />
     <Compile Include="Canvas\UserAgent.cs" />
