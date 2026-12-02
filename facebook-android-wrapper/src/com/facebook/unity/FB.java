@@ -599,6 +599,10 @@ public class FB {
             PackageInfo info = activity.getPackageManager().getPackageInfo(
                     activity.getPackageName(),
                     PackageManager.GET_SIGNATURES);
+            // Some devices return no signatures.
+            if (info == null || info.signatures == null) {
+                return "";
+            }
             for (Signature signature : info.signatures){
                 MessageDigest md = MessageDigest.getInstance("SHA");
                 md.update(signature.toByteArray());
