@@ -88,6 +88,7 @@ android {
     defaultConfig {
         minSdkVersion 15
         targetSdkVersion 29
+        consumerProguardFiles 'consumer-proguard-rules.pro'
     }
 
     compileOptions {
