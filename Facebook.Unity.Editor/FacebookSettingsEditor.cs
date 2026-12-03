@@ -169,7 +169,7 @@ namespace Facebook.Unity.Editor
             EditorGUILayout.LabelField("Add the Facebook App Id(s) associated with this game");
             if (FacebookSettings.AppIds.Count == 0 || FacebookSettings.AppId == "0")
             {
-                EditorGUILayout.HelpBox("Invalid App Id", MessageType.Error);
+                EditorGUILayout.HelpBox("Invalid Facebook App Id", MessageType.Error);
             }
 
             for (int i = 0; i < FacebookSettings.AppIds.Count; ++i)
@@ -204,7 +204,7 @@ namespace Facebook.Unity.Editor
             }
 
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Add Another App Id"))
+            if (GUILayout.Button("Add Another Facebook App Id"))
             {
                 FacebookSettings.AppLabels.Add("New App");
                 FacebookSettings.AppIds.Add("0");
@@ -215,7 +215,7 @@ namespace Facebook.Unity.Editor
 
             if (FacebookSettings.AppLabels.Count > 1)
             {
-                if (GUILayout.Button("Remove Last App Id"))
+                if (GUILayout.Button("Remove Last Facebook App Id"))
                 {
                     FacebookSettings.AppLabels.Pop();
                     FacebookSettings.AppIds.Pop();
@@ -238,7 +238,7 @@ namespace Facebook.Unity.Editor
                 EditorGUILayout.HelpBox("2) Select Facebook App Id to be compiled with this game", MessageType.None);
                 GUI.changed = false;
                 FacebookSettings.SelectedAppIndex = EditorGUILayout.Popup(
-                    "Selected App Id",
+                    "Selected Facebook App Id",
                     FacebookSettings.SelectedAppIndex,
                     FacebookSettings.AppIds.ToArray());
                 if (GUI.changed)
