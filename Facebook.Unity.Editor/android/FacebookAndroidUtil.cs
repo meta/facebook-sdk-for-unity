@@ -42,6 +42,9 @@ namespace Facebook.Unity.Editor
         public const string ErrorNoOpenSSL = "no_openssl";
         public const string ErrorKeytoolError = "java_keytool_error";
 
+        // A bare "cmd" can resolve to another program on PATH, such as MSYS2's.
+        private const string WindowsShell = "cmd.exe";
+
 #if UNITY_7000_0_0 || UNITY_7000_0_OR_NEWER
         [NoAutoStaticsCleanup]
 #endif
@@ -287,7 +290,7 @@ namespace Facebook.Unity.Editor
             var arguments = @"""keytool -storepass {0} -keypass {1} -exportcert -alias {2} -keystore {3} | openssl sha1 -binary | openssl base64""";
             if (Application.platform == RuntimePlatform.WindowsEditor)
             {
-                proc.StartInfo.FileName = "cmd";
+                proc.StartInfo.FileName = WindowsShell;
                 arguments = @"/C " + arguments;
             }
             else
@@ -322,7 +325,7 @@ namespace Facebook.Unity.Editor
             var proc = new Process();
             if (Application.platform == RuntimePlatform.WindowsEditor)
             {
-                proc.StartInfo.FileName = "cmd";
+                proc.StartInfo.FileName = WindowsShell;
                 proc.StartInfo.Arguments = @"/C" + command;
             }
             else
