@@ -1,0 +1,32 @@
+# The repository root ignores every ProjectSettings/ folder; this project needs its own.
+!/ProjectSettings/
+!/ProjectSettings/ProjectVersion.txt
+
+# Unity-generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Oo]bj/
+/[Bb]uilds/
+/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+
+# Added by importing the Facebook SDK .unitypackage
+/Assets/Editor/
+/Assets/Editor.meta
+/Assets/ExternalDependencyManager/
+/Assets/ExternalDependencyManager.meta
+/Assets/FacebookSDK/
+/Assets/FacebookSDK.meta
+/Assets/IAPiOS/
+/Assets/IAPiOS.meta
+/Assets/Plugins/
+/Assets/Plugins.meta
+/Assets/Scripts/
+/Assets/Scripts.meta
+/Assets/StreamingAssets/
+/Assets/StreamingAssets.meta
+/ProjectSettings/AndroidResolverDependencies.xml
+/ProjectSettings/GvhProjectSettings.xml
+/ProjectSettings/PackageManager.policy
