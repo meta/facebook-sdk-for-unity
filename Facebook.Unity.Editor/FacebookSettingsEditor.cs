@@ -221,7 +221,13 @@ namespace Facebook.Unity.Editor
                     FacebookSettings.AppIds.Pop();
                     FacebookSettings.ClientTokens.Pop();
                     FacebookSettings.AppLinkSchemes.Pop();
+                    if (FacebookSettings.SelectedAppIndex >= FacebookSettings.AppIds.Count)
+                    {
+                        FacebookSettings.SelectedAppIndex = FacebookSettings.AppIds.Count - 1;
+                    }
+
                     this.SettingsChanged();
+                    ManifestMod.GenerateManifest();
                 }
             }
 
@@ -376,6 +382,8 @@ namespace Facebook.Unity.Editor
                         if (GUILayout.Button("Remove Last Scheme"))
                         {
                             FacebookSettings.AppLinkSchemes[i].Schemes.Pop();
+                            this.SettingsChanged();
+                            ManifestMod.GenerateManifest();
                         }
                     }
 
