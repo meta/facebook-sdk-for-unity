@@ -13,6 +13,7 @@ PluginImporter:
     second:
       enabled: 0
       settings:
+        Exclude Android: 1
         Exclude Editor: 0
         Exclude Linux: 0
         Exclude Linux64: 0
@@ -21,11 +22,18 @@ PluginImporter:
         Exclude WebGL: 0
         Exclude Win: 1
         Exclude Win64: 0
+        Exclude iOS: 1
   - first:
       Any: 
     second:
       enabled: 1
       settings: {}
+  - first:
+      Android: Android
+    second:
+      enabled: 0
+      settings:
+        CPU: ARMv7
   - first:
       Editor: Editor
     second:
@@ -82,6 +90,11 @@ PluginImporter:
       enabled: 1
       settings:
         CPU: AnyCPU
+  - first:
+      iPhone: iOS
+    second:
+      enabled: 0
+      settings: {}
   - first:
       WebGL: WebGL
     second:

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `FB.DeleteFriendFinderInvitation` no longer open a dialog or call the network; they invoke
   the callback immediately with an empty result. These methods will be removed in a future release.
 
+### Fixed
+- Android builds in Unity 6 no longer fail with "Cannot include plugin
+  'Assets/FacebookSDK/Plugins/Windows/x64/XInputInterface.dll' ... since plugin with the same name
+  and architecture was already added". The Windows-only `XInputInterface.dll` plugins are now
+  excluded from Android and iOS builds.
+
 ## [19.0.1]
 
 ### Changed
