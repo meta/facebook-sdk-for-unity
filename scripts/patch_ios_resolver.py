@@ -34,7 +34,137 @@ SOURCE_FILES = [
 ]
 
 
+SOURCE_PATCHES = [
+    (
+        """    public static void AutoInstallCocoapods() {
+        InstallCocoapodsInteractive(displayAlreadyInstalled: false);
+    }""",
+        """    public static void AutoInstallCocoapods() {
+        RefreshXmlDependencies();
+        if (!HasPodDependencies(".")) return;
+        InstallCocoapodsInteractive(displayAlreadyInstalled: false);
+    }""",
+    ),
+    (
+        """        if (!CocoapodsIntegrationEnabled) return;
+        InstallCocoapods(false, pathToBuiltProject);""",
+        """        if (!CocoapodsIntegrationEnabled || !HasPodDependencies(pathToBuiltProject)) return;
+        InstallCocoapods(false, pathToBuiltProject);""",
+    ),
+    (
+        """        if (!InjectDependencies() || !PodfileGenerationEnabled) return;
+        if (pods.Count == 0 && !AllowEmptyPodfileGeneration) return;
+        GenPodfile(buildTarget, pathToBuiltProject, podsToIgnore);""",
+        """        podfileGenerationSkipped = true;
+        if (!Enabled || !PodfileGenerationEnabled) return;
+        if (buildTarget != BuildTarget.iOS && buildTarget != BuildTarget.tvOS) return;
+        if (!HasPodDependencies(pathToBuiltProject)) return;
+        GenPodfile(buildTarget, pathToBuiltProject, podsToIgnore);""",
+    ),
+    (
+        """    /// <summary>
+    /// Get the path to the generated Podfile.
+    /// </summary>
+    private static string GetPodfilePath(string pathToBuiltProject) {""",
+        """    private static bool HasPodDependencies(string pathToBuiltProject) {
+        return pods.Count > 0 ||
+            FindExistingUnityPodfile(GetPodfilePath(pathToBuiltProject)) != null;
+    }
+
+    private static bool InjectDependencies(string pathToBuiltProject) {
+        return InjectDependencies() ||
+            ((EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS ||
+              EditorUserBuildSettings.activeBuildTarget == BuildTarget.tvOS) &&
+             Enabled && HasPodDependencies(pathToBuiltProject));
+    }
+
+    private static void ClearPodfilePods() {
+        foreach (var entry in podfilePods) {
+            Pod current;
+            if (pods.TryGetValue(entry.Key, out current) &&
+                System.Object.ReferenceEquals(current, entry.Value)) {
+                pods.Remove(entry.Key);
+            }
+        }
+        podfilePods.Clear();
+    }
+
+    /// <summary>
+    /// Get the path to the generated Podfile.
+    /// </summary>
+    private static string GetPodfilePath(string pathToBuiltProject) {""",
+    ),
+    (
+        """        using (StreamWriter file = new StreamWriter(podfilePath)) {
+            file.WriteLine(GeneratePodfileSourcesSection());""",
+        """        using (StreamWriter file = new StreamWriter(podfilePath)) {
+            file.WriteLine(PODFILE_GENERATED_COMMENT);
+            file.WriteLine(GeneratePodfileSourcesSection());""",
+    ),
+    (
+        """        if (!InjectDependencies() || !PodfileGenerationEnabled) return;
+        
+        // If the Podfile Generation was skipped because of no pods to install, skip this step.""",
+        """        if (!InjectDependencies() || !PodfileGenerationEnabled ||
+            !HasPodDependencies(pathToBuiltProject)) return;
+
+        // If the Podfile Generation was skipped because of no pods to install, skip this step.""",
+    ),
+    (
+        "private static HashSet<string> podsToIgnore = new HashSet<string>();",
+        """private static HashSet<string> podsToIgnore = new HashSet<string>();
+    private static Dictionary<string, Pod> podfilePods = new Dictionary<string, Pod>();""",
+    ),
+    (
+        """        if (!InjectDependencies() || !PodfileGenerationEnabled ||
+            !CocoapodsProjectIntegrationEnabled || !cocoapodsToolsInstallPresent) {""",
+        """        if (!InjectDependencies(pathToBuiltProject) || !PodfileGenerationEnabled ||
+            !CocoapodsProjectIntegrationEnabled || !cocoapodsToolsInstallPresent) {""",
+    ),
+    (
+        """        if (!InjectDependencies() ||
+            !PodfileGenerationEnabled ||
+            !PodfileAddUseFrameworks ||""",
+        """        if (!InjectDependencies(pathToBuiltProject) ||
+            !PodfileGenerationEnabled ||
+            !PodfileAddUseFrameworks ||""",
+    ),
+    (
+        """        if (!CocoapodsIntegrationEnabled) return;
+        RefreshXmlDependencies();""",
+        """        ClearPodfilePods();
+        if (!CocoapodsIntegrationEnabled) return;
+        RefreshXmlDependencies();""",
+    ),
+    (
+        """    private static void RefreshXmlDependencies() {
+        // Remove all pods that were added via XML dependencies.""",
+        """    private static void RefreshXmlDependencies() {
+        ClearPodfilePods();
+        // Remove all pods that were added via XML dependencies.""",
+    ),
+    (
+        """                AddPodInternal(
+                    podName,
+                    preformattedVersion: String.IsNullOrEmpty(podVersion) ? null : podVersion,
+                    sources: sources, createdBy: unityPodfilePath, overwriteExistingPod: false,
+                    propertiesByName: propertiesByName);""",
+        """                bool existingPod = pods.ContainsKey(podName);
+                AddPodInternal(
+                    podName,
+                    preformattedVersion: String.IsNullOrEmpty(podVersion) ? null : podVersion,
+                    sources: sources, createdBy: unityPodfilePath, overwriteExistingPod: false,
+                    propertiesByName: propertiesByName);
+                if (!existingPod && pods.ContainsKey(podName)) {
+                    podfilePods[podName] = pods[podName];
+                }""",
+    ),
+]
+
+
 def patch_source(source):
+    for old, new in SOURCE_PATCHES:
+        source = replace_once(source, old, new)
     return source
 
 

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the callback immediately with an empty result. These methods will be removed in a future release.
 
 ### Fixed
+- iOS: projects without pod dependencies no longer attempt to install CocoaPods or
+  Ruby gems, or report misleading missing-pod link errors. The bundled EDM4U iOS
+  resolver is rebuilt as `1.2.188.1`; XML/programmatic pods and existing Podfiles
+  remain supported, without changing CocoaPods integration or auto-install preferences.
 - Android builds in Unity 6 no longer fail with "Cannot include plugin
   'Assets/FacebookSDK/Plugins/Windows/x64/XInputInterface.dll' ... since plugin with the same name
   and architecture was already added". The Windows-only `XInputInterface.dll` plugins are now
