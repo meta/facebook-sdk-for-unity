@@ -2,8 +2,11 @@
 
 import io
 import tarfile
+import tempfile
 import unittest
 import uuid
+from pathlib import Path
+from unittest import mock
 
 import patch_ios_resolver as resolver
 
@@ -94,6 +97,22 @@ class ResolverPackageTest(unittest.TestCase):
     def test_missing_dll_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Expected exactly one"):
             resolver.rebuild_package(self.make_package(include_dll=False), b"DLL")
+
+    def test_changed_archive_is_rejected_before_compilation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / "resolver.zip"
+            archive.write_bytes(b"wrong archive")
+            with mock.patch.object(resolver.subprocess, "run") as compile_process:
+                with self.assertRaisesRegex(ValueError, "pinned EDM4U"):
+                    resolver.build(
+                        archive, directory, Path(directory) / "output.unitypackage"
+                    )
+                compile_process.assert_not_called()
+
+    def test_incomplete_unity_reference_set_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "legacy managed assemblies"):
+                resolver.compiler_references(directory)
 
     def test_replacements_reject_missing_or_ambiguous_anchors(self):
         for source in ("changed", "old old"):

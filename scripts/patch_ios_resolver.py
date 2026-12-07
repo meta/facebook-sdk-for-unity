@@ -1,21 +1,41 @@
+#!/usr/bin/env fbpython
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 
-"""Replace the iOS resolver in a unitypackage, preserving other plugin assets."""
+"""Rebuild the release-pinned iOS resolver without changing the shared archive."""
 
+import argparse
 import copy
 import gzip
+import hashlib
 import io
+import shutil
+import subprocess
 import tarfile
+import tempfile
 import uuid
+import zipfile
+from pathlib import Path
 
 UPSTREAM_VERSION = "1.2.188"
 PATCH_VERSION = "1.2.188.1"
+ARCHIVE_SHA256 = "ee7e53b39edc8bdc35db6ac8cfbc62b964676f4998d7a11fa971f1ef0ca71f58"
 EDITOR_PATH = "Assets/ExternalDependencyManager/Editor/"
 DLL_PATH = f"{EDITOR_PATH}{UPSTREAM_VERSION}/Google.IOSResolver.dll"
 PDB_PATH = DLL_PATH.replace(".dll", ".pdb")
 MANIFEST_PATH = (
     f"{EDITOR_PATH}external-dependency-manager_version-{UPSTREAM_VERSION}_manifest.txt"
 )
+SOURCE_FILES = [
+    "src/IOSResolver.cs",
+    "src/IOSResolverSettingsDialog.cs",
+    "src/SwiftPackageManager.cs",
+    "src/VersionNumber.cs",
+    "Properties/AssemblyInfo.cs",
+]
+
+
+def patch_source(source):
+    return source
 
 
 def replace_once(text, old, new):
@@ -94,3 +114,114 @@ def rebuild_package(package, resolver_dll):
                 else:
                     output.addfile(updated)
     return result.getvalue()
+
+
+def compiler_references(unity_app):
+    root = Path(unity_app) / "Contents"
+    managed = root / "Managed"
+    references = [managed / "UnityEditor.dll", managed / "UnityEngine.dll"]
+    profile = root / "MonoBleedingEdge/lib/mono/2.0-api"
+    references += [
+        profile / name
+        for name in (
+            "mscorlib.dll",
+            "System.dll",
+            "System.Core.dll",
+            "System.Xml.dll",
+            "System.Xml.Linq.dll",
+        )
+    ]
+    xcode = root / "PlaybackEngines/iOSSupport/UnityEditor.iOS.Extensions.Xcode.dll"
+    if not xcode.is_file():
+        xcode = (
+            Path(unity_app).parent
+            / "PlaybackEngines/iOSSupport/UnityEditor.iOS.Extensions.Xcode.dll"
+        )
+    references.append(xcode)
+    if not all(reference.is_file() for reference in references):
+        raise ValueError(
+            "Unity legacy managed assemblies and iOS Build Support are required"
+        )
+    return references
+
+
+def stage_sources(archive, staging):
+    root = f"unity-jar-resolver-{UPSTREAM_VERSION}/source/IOSResolver/"
+    sources = []
+    for filename in SOURCE_FILES:
+        source = archive.read(root + filename).decode("utf-8-sig")
+        if filename == "src/IOSResolver.cs":
+            source = patch_source(source)
+        elif filename == "src/VersionNumber.cs":
+            source = replace_once(
+                source,
+                f'VERSION_STRING = "{UPSTREAM_VERSION}"',
+                f'VERSION_STRING = "{PATCH_VERSION}"',
+            )
+        destination = staging / Path(filename).name
+        destination.write_text(source)
+        sources.append(destination)
+    return sources
+
+
+def stage_references(package, staging):
+    contents, paths = package_assets(package)
+    references = []
+    for name in (
+        "Google.JarResolver.dll",
+        "Google.VersionHandler.dll",
+        "Google.VersionHandlerImpl.dll",
+    ):
+        matches = [
+            asset_id for asset_id, path in paths.items() if Path(path).name == name
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"Expected exactly one compiler dependency: {name}")
+        destination = staging / name
+        destination.write_bytes(contents[f"{matches[0]}/asset"])
+        references.append(destination)
+    return references
+
+
+def build(archive_path, unity_app, output_path, compiler="mcs"):
+    archive_bytes = Path(archive_path).read_bytes()
+    if hashlib.sha256(archive_bytes).hexdigest() != ARCHIVE_SHA256:
+        raise ValueError("Expected the pinned EDM4U 1.2.188 source archive")
+    references = compiler_references(unity_app)
+    if shutil.which(compiler) is None:
+        raise ValueError("The Mono C# compiler (mcs) is required")
+    with tempfile.TemporaryDirectory(prefix="facebook-ios-resolver-") as temporary:
+        staging = Path(temporary)
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+            package = archive.read(
+                f"unity-jar-resolver-{UPSTREAM_VERSION}/external-dependency-manager-{UPSTREAM_VERSION}.unitypackage"
+            )
+            sources = stage_sources(archive, staging)
+        references += stage_references(package, staging)
+        resolver = staging / "Google.IOSResolver.dll"
+        command = [
+            compiler,
+            "-target:library",
+            "-optimize+",
+            "-define:UNITY_EDITOR,UNITY_IOS",
+            "-noconfig",
+            "-nostdlib+",
+            f"-out:{resolver}",
+        ]
+        command += [f"-r:{reference}" for reference in references]
+        subprocess.run(command + [str(source) for source in sources], check=True)
+        Path(output_path).write_bytes(rebuild_package(package, resolver.read_bytes()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive")
+    parser.add_argument("unity_app")
+    parser.add_argument("output")
+    parser.add_argument("--compiler", default="mcs")
+    arguments = parser.parse_args()
+    build(arguments.archive, arguments.unity_app, arguments.output, arguments.compiler)
+
+
+if __name__ == "__main__":
+    main()
