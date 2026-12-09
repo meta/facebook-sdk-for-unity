@@ -36,7 +36,7 @@ namespace Facebook.Unity.Mobile.Android
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            CodelessIAPAutoLog.addListenerToIAPButtons(this);
+            CodelessIAPAutoLog.addListenerToIAPButtons(this, scene, mode);
         }
 
         void OnDisable()

@@ -39,7 +39,7 @@ namespace Facebook.Unity.Editor
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            CodelessIAPAutoLog.addListenerToIAPButtons(this);
+            CodelessIAPAutoLog.addListenerToIAPButtons(this, scene, mode);
         }
 
         void OnDisable()

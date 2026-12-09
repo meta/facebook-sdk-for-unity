@@ -24,10 +24,41 @@ namespace Facebook.Unity
     using System.Reflection;
     using UnityEngine;
     using UnityEngine.Events;
+    using UnityEngine.SceneManagement;
     using System.Collections.Generic;
 
     internal class CodelessIAPAutoLog
     {
+        private const string PurchasingNamespace = "UnityEngine.Purchasing";
+
+        // Cached on first hit; a miss is retried since the assembly may load later.
+        private static Type cachedIAPButtonType;
+        private static Type cachedProductType;
+
+        private static Type IAPButtonType
+        {
+            get
+            {
+                if (cachedIAPButtonType == null)
+                {
+                    cachedIAPButtonType = FindTypeInAssemblies("IAPButton", PurchasingNamespace);
+                }
+                return cachedIAPButtonType;
+            }
+        }
+
+        private static Type ProductType
+        {
+            get
+            {
+                if (cachedProductType == null)
+                {
+                    cachedProductType = FindTypeInAssemblies("Product", PurchasingNamespace);
+                }
+                return cachedProductType;
+            }
+        }
+
         internal static void handlePurchaseCompleted(System.Object data)
         {
             try
@@ -63,7 +94,7 @@ namespace Facebook.Unity
 
         internal static void addListenerToIAPButtons(object listenerObject)
         {
-            UnityEngine.Object[] iapButtons = FindObjectsOfTypeByName("IAPButton", "UnityEngine.Purchasing");
+            UnityEngine.Object[] iapButtons = FindObjectsOfType(IAPButtonType);
             if (iapButtons == null)
             {
                 return;
@@ -74,11 +105,54 @@ namespace Facebook.Unity
             }
         }
 
+        // Every load scans the new scene, including inactive objects such as store panels that start
+        // disabled. Single loads also rescan globally, which reaches runtime-instantiated buttons.
+        // Additive loads skip the global scan, which is where the cost was, and scan the
+        // DontDestroyOnLoad scene instead: a loaded scene can move its roots there in Awake,
+        // before sceneLoaded fires.
+        internal static void addListenerToIAPButtons(object listenerObject, Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single)
+            {
+                addListenerToIAPButtons(listenerObject);
+            }
+            Type buttonType = IAPButtonType;
+            if (buttonType == null || !typeof(Component).IsAssignableFrom(buttonType))
+            {
+                return;
+            }
+            addListenerToIAPButtonsInScene(scene, buttonType, listenerObject);
+            if (mode != LoadSceneMode.Single)
+            {
+                // The SDK's own game object is DontDestroyOnLoad, so its scene is that scene.
+                Component listener = listenerObject as Component;
+                if (listener != null && listener.gameObject.scene != scene)
+                {
+                    addListenerToIAPButtonsInScene(listener.gameObject.scene, buttonType, listenerObject);
+                }
+            }
+        }
+
+        private static void addListenerToIAPButtonsInScene(Scene scene, Type buttonType, object listenerObject)
+        {
+            if (!scene.IsValid())
+            {
+                return;
+            }
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Component btn in root.GetComponentsInChildren(buttonType, true))
+                {
+                    addListenerToGameObject(btn, listenerObject);
+                }
+            }
+        }
+
         internal static void addListenerToGameObject(object gameObject, object listenerObject)
         {
             // Code stripping will work here when developer uses Unity IAP service the UnityEngine.Purchasing will be linked
             // If it's not enabled, this will return null and it's expected and handled in null check
-            Type productType = FindTypeInAssemblies("Product", "UnityEngine.Purchasing");
+            Type productType = ProductType;
             if (productType == null)
             {
                 return;
@@ -188,11 +262,10 @@ namespace Facebook.Unity
             return appDomainAssemblies;
         }
 
-        private static UnityEngine.Object[] FindObjectsOfTypeByName(string typeName, string nameSpace)
+        private static UnityEngine.Object[] FindObjectsOfType(Type type)
         {
             // Code stripping will work here when developer uses Unity IAP service the UnityEngine.Purchasing will be linked
             // If it's not enabled, this will return null and it's expected and handled in null check
-            Type type = FindTypeInAssemblies(typeName, nameSpace);
             if (type == null)
             {
                 return null;
