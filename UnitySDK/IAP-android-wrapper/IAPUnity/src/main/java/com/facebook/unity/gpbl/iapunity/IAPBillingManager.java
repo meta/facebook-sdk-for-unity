@@ -24,6 +24,11 @@ import java.util.List;
 import java.util.Map;
 
 public class IAPBillingManager {
+    // Product IDs configured on the CoffeeShop Play Console listing (com.facebook.adssdk.coffeeshop).
+    private static final String CONSUMABLE_PRODUCT_ID = "coffee";
+    private static final String NON_CONSUMABLE_PRODUCT_ID = "premium_blend";
+    private static final String SUBSCRIPTION_PRODUCT_ID = "black";
+
     private static IAPBillingManager sharedInstance;
     private final BillingClient billingClient;
     private final Map<String, ProductDetails> productDetailsMap = new HashMap<>();
@@ -56,7 +61,7 @@ public class IAPBillingManager {
             if (details == null) {
                 continue;
             }
-            if (details.getProductId().equals("coffee")) {
+            if (details.getProductId().equals(CONSUMABLE_PRODUCT_ID)) {
                 consumePurchase(purchase);
             } else {
                 acknowledgePurchase(purchase);
@@ -107,11 +112,11 @@ public class IAPBillingManager {
     private void fetchInAppProducts() {
         List<QueryProductDetailsParams.Product> inAppProducts = List.of(
                 QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId("coffee")
+                        .setProductId(CONSUMABLE_PRODUCT_ID)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build(),
                 QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId("unconsumed_coffee")
+                        .setProductId(NON_CONSUMABLE_PRODUCT_ID)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()
         );
@@ -120,7 +125,7 @@ public class IAPBillingManager {
 
     private void fetchSubscriptionProducts() {
         List<QueryProductDetailsParams.Product> subscriptionProducts = List.of(QueryProductDetailsParams.Product.newBuilder()
-                .setProductId("black_tea")
+                .setProductId(SUBSCRIPTION_PRODUCT_ID)
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build());
         fetchProducts(subscriptionProducts);
@@ -138,6 +143,12 @@ public class IAPBillingManager {
                         for (ProductDetails details : productDetailsList) {
                             productDetailsMap.put(details.getProductId(), details);
                         }
+                        Log.i(IAPUnityInterface.LOG_TAG,
+                                "Fetched products: " + productDetailsMap.keySet());
+                    } else {
+                        Log.w(IAPUnityInterface.LOG_TAG, "Product query failed: code="
+                                + billingResult.getResponseCode()
+                                + " msg=" + billingResult.getDebugMessage());
                     }
                 }
         );
@@ -145,10 +156,14 @@ public class IAPBillingManager {
 
     private void purchaseProductWithID(String productID) {
         if (productDetailsMap.isEmpty()) {
+            Log.w(IAPUnityInterface.LOG_TAG,
+                    "No products fetched - billing setup did not complete. Call initialize first.");
             return;
         }
         ProductDetails details = productDetailsMap.get(productID);
         if (details == null) {
+            Log.w(IAPUnityInterface.LOG_TAG, "Product not found in catalog: " + productID
+                    + " (fetched: " + productDetailsMap.keySet() + ")");
             return;
         }
         BillingFlowParams.ProductDetailsParams.Builder productDetailsParamsBuilder =
@@ -184,20 +199,26 @@ public class IAPBillingManager {
             public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
                 if (billingResult.getResponseCode() ==  BillingClient.BillingResponseCode.OK) {
                     self.fetchAllProducts();
+                } else {
+                    Log.w(IAPUnityInterface.LOG_TAG, "Billing setup failed: code="
+                            + billingResult.getResponseCode()
+                            + " msg=" + billingResult.getDebugMessage());
                 }
             }
             @Override
-            public void onBillingServiceDisconnected() {}
+            public void onBillingServiceDisconnected() {
+                Log.w(IAPUnityInterface.LOG_TAG, "Billing service disconnected");
+            }
         });
     }
 
     public void purchaseConsumable() {
-        purchaseProductWithID("coffee");
+        purchaseProductWithID(CONSUMABLE_PRODUCT_ID);
     }
 
-    public void purchaseNonConsumable() {purchaseProductWithID("unconsumed_coffee");}
+    public void purchaseNonConsumable() {purchaseProductWithID(NON_CONSUMABLE_PRODUCT_ID);}
 
     public void purchaseSubscription() {
-        purchaseProductWithID("black_tea");
+        purchaseProductWithID(SUBSCRIPTION_PRODUCT_ID);
     }
 }
