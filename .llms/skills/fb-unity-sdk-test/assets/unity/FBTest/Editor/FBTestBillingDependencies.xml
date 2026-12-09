@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added by the test harness (not part of the FB SDK package) to exercise FB automatic IAP logging. -->
+<dependencies>
+  <androidPackages>
+    <androidPackage spec="com.android.billingclient:billing:7.1.1" />
+  </androidPackages>
+</dependencies>

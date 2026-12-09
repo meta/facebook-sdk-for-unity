@@ -1,0 +1,167 @@
+// Test-harness XCUITest: drives FB Limited Login in the FB Unity SDK test app with a Facebook *test user*.
+// Credentials come from the runner environment (FB_TEST_EMAIL / FB_TEST_PASSWORD); the password is never logged.
+#import <XCTest/XCTest.h>
+
+@interface FBTestLoginUITests : XCTestCase
+@property (nonatomic, strong) XCUIApplication *app;
+@property (nonatomic, strong) XCUIApplication *springboard;
+@property (nonatomic, strong) XCUIApplication *web; // ASWebAuthenticationSession UI lives in SafariViewService
+@property (nonatomic, copy) NSString *shotDir;
+@property (nonatomic) int shotIdx;
+@end
+
+@implementation FBTestLoginUITests
+
+- (void)log:(NSString *)m { NSLog(@"[FBTEST] UITEST %@", m); }
+
+- (void)shot:(NSString *)name {
+  XCUIScreenshot *s = XCUIScreen.mainScreen.screenshot;
+  XCTAttachment *a = [XCTAttachment attachmentWithScreenshot:s];
+  a.name = name; a.lifetime = XCTAttachmentLifetimeKeepAlways;
+  [self addAttachment:a];
+  if (self.shotDir.length) {
+    NSString *p = [self.shotDir stringByAppendingPathComponent:[NSString stringWithFormat:@"%02d_%@.png", self.shotIdx++, name]];
+    [s.PNGRepresentation writeToFile:p atomically:YES];
+  }
+}
+
+- (XCUIElement *)first:(NSArray<XCUIElement *> *)els timeout:(NSTimeInterval)t {
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow:t];
+  do {
+    for (XCUIElement *e in els) { if (e.exists && e.isHittable) return e; }
+    [NSThread sleepForTimeInterval:0.5];
+  } while (end.timeIntervalSinceNow > 0);
+  return nil;
+}
+
+- (NSPredicate *)label:(NSString *)rx {
+  return [NSPredicate predicateWithFormat:@"label MATCHES[c] %@", rx];
+}
+
+- (BOOL)hasFocus:(XCUIElement *)e {
+  @try { return [[e valueForKey:@"hasKeyboardFocus"] boolValue]; } @catch (NSException *x) { return NO; }
+}
+
+// Web fields in the auth sheet often need a moment (or a second tap) before they take keyboard focus.
+// Wait for *this* field's focus; a visible keyboard alone may still belong to the previous field.
+- (void)focusAndType:(XCUIElement *)field text:(NSString *)text what:(NSString *)what {
+  for (int i = 0; i < 5; i++) {
+    if (i % 2 == 0) [field tap]; else [[field coordinateWithNormalizedOffset:CGVectorMake(0.3, 0.5)] tap];
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:2.5];
+    while (end.timeIntervalSinceNow > 0) {
+      if ([self hasFocus:field]) {
+        [field typeText:text];
+        [self log:[NSString stringWithFormat:@"typed %@ (attempt %d, field focused)", what, i + 1]];
+        return;
+      }
+      [NSThread sleepForTimeInterval:0.25];
+    }
+  }
+  // Last resort (hasKeyboardFocus unsupported on this OS?): keyboard visible after a fresh tap.
+  [field tap];
+  [NSThread sleepForTimeInterval:1.5];
+  if (self.web.keyboards.firstMatch.exists || self.app.keyboards.firstMatch.exists) {
+    [self log:[NSString stringWithFormat:@"typing %@ with keyboard-visible fallback", what]];
+    [field typeText:text];
+    return;
+  }
+  [self shot:[NSString stringWithFormat:@"no_focus_%@", what]];
+  XCTFail(@"%@ field never took keyboard focus", what);
+}
+
+// After typing the email, iOS's keyboard accessory bar (up/down/done) floats over the password field and
+// swallows taps on it. Use its "next field" button like a user would, or dismiss the keyboard.
+- (void)moveFocusToNextFieldOrDismissKeyboard {
+  NSArray *candidates = @[ self.web.buttons[@"Next Field"], self.web.buttons[@"Next"], self.web.toolbars.buttons[@"Next Field"],
+                           self.web.buttons[@"Done"], self.web.toolbars.buttons[@"Done"] ];
+  for (XCUIElement *b in candidates) {
+    if (b.exists && b.isHittable) { [b tap]; [self log:[NSString stringWithFormat:@"tapped keyboard bar '%@'", b.label]]; [NSThread sleepForTimeInterval:1]; return; }
+  }
+  [self log:@"no keyboard accessory button found; continuing"];
+}
+
+- (void)setUp {
+  self.continueAfterFailure = NO;
+  NSDictionary *env = NSProcessInfo.processInfo.environment;
+  self.shotDir = env[@"FBTEST_SHOT_DIR"];
+  if (self.shotDir.length) [[NSFileManager defaultManager] createDirectoryAtPath:self.shotDir withIntermediateDirectories:YES attributes:nil error:nil];
+  self.app = [[XCUIApplication alloc] initWithBundleIdentifier:@"com.fbsdk.unitytest"];
+  self.springboard = [[XCUIApplication alloc] initWithBundleIdentifier:@"com.apple.springboard"];
+  self.web = [[XCUIApplication alloc] initWithBundleIdentifier:@"com.apple.SafariViewService"];
+}
+
+- (void)testLimitedLoginWithTestUser {
+  NSDictionary *env = NSProcessInfo.processInfo.environment;
+  NSString *email = env[@"FB_TEST_EMAIL"], *pw = env[@"FB_TEST_PASSWORD"];
+  XCTAssertTrue(email.length > 0 && pw.length > 0, @"FB_TEST_EMAIL / FB_TEST_PASSWORD not provided");
+  [self log:[NSString stringWithFormat:@"email=%@ passwordLen=%lu", email, (unsigned long)pw.length]];
+
+  self.app.launchEnvironment = @{ @"FBTEST_FORCE_LOGIN": @"1" };
+  [self.app launch];
+  [self log:@"app launched"];
+
+  // 0) App Tracking Transparency prompt (requested by UnityAppController ~1s after becoming active) -> Allow
+  XCUIElement *allow = [self first:@[ [self.springboard.alerts.buttons matchingPredicate:[self label:@"^allow$"]].firstMatch,
+                                      [self.springboard.buttons matchingPredicate:[self label:@"^allow$"]].firstMatch ] timeout:15];
+  if (allow) { [self shot:@"att_prompt"]; [allow tap]; [self log:@"ATT prompt: tapped Allow"]; }
+  else { [self log:@"ATT prompt not shown (already decided or not requested)"]; }
+
+  // 1) "<App> Wants to Use <domain> to Sign In" -> Continue
+  [self log:@"waiting for system sign-in prompt"];
+  XCUIElement *cont = [self first:@[ self.springboard.alerts.buttons[@"Continue"], self.springboard.buttons[@"Continue"],
+                                     self.app.alerts.buttons[@"Continue"] ] timeout:45];
+  [self shot:@"signin_prompt"];
+  XCTAssertNotNil(cont, @"system sign-in prompt not found");
+  NSString *alertText = [self.springboard.alerts.firstMatch.staticTexts.firstMatch label] ?: @"";
+  [self log:[NSString stringWithFormat:@"sign-in prompt: '%@'", alertText]];
+  [cont tap];
+  [self log:@"tapped Continue on system prompt"];
+
+  // 2) Web login form, unless the web session is already signed in (then we land on "Continue as X")
+  XCUIElement *emailField = self.web.webViews.textFields.firstMatch;
+  XCUIElement *contAs = [self.web.webViews.buttons matchingPredicate:[self label:@"^continue as .*$"]].firstMatch;
+  XCUIElement *firstSeen = [self first:@[ emailField, self.web.textFields.firstMatch, contAs ] timeout:45];
+  [self shot:@"web_first_screen"];
+  XCTAssertNotNil(firstSeen, @"neither login form nor consent screen appeared");
+  if (firstSeen != contAs) {
+    [self focusAndType:firstSeen text:email what:@"email"];
+    XCUIElement *pwField = [self first:@[ self.web.webViews.secureTextFields.firstMatch, self.web.secureTextFields.firstMatch ] timeout:15];
+    XCTAssertNotNil(pwField, @"password field not found");
+    [self moveFocusToNextFieldOrDismissKeyboard];
+    [self focusAndType:pwField text:pw what:@"password"];
+    [self log:@"entered credentials"];
+    XCUIElement *loginBtn = [self first:@[ [self.web.webViews.buttons matchingPredicate:[self label:@"^log ?in$"]].firstMatch,
+                                           [self.web.buttons matchingPredicate:[self label:@"^log ?in$"]].firstMatch ] timeout:10];
+    if (loginBtn) { [loginBtn tap]; } else { [pwField typeText:@"\n"]; }
+    [self log:@"submitted login form"];
+  } else {
+    [self log:@"web session already signed in; skipping credential entry"];
+  }
+
+  // 3) Consent / interstitials until the sheet closes ("Continue as X", "Continue", "OK", "Not now")
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow:90];
+  int n = 0;
+  while (end.timeIntervalSinceNow > 0) {
+    [NSThread sleepForTimeInterval:2];
+    if (!self.web.exists || self.web.state == XCUIApplicationStateNotRunning ||
+        self.web.webViews.count == 0) { [self log:@"web sheet closed"]; break; }
+    XCUIElement *b = [self first:@[ [self.web.webViews.buttons matchingPredicate:[self label:@"^continue( as .*)?$"]].firstMatch,
+                                    [self.web.webViews.buttons matchingPredicate:[self label:@"^(ok|not now|allow)$"]].firstMatch,
+                                    [self.springboard.buttons matchingPredicate:[self label:@"^not now$"]].firstMatch,
+                                    [self.web.buttons matchingPredicate:[self label:@"^not now$"]].firstMatch ] timeout:3];
+    if (b) {
+      [self shot:[NSString stringWithFormat:@"interstitial_%d", n]];
+      [self log:[NSString stringWithFormat:@"tapping web button '%@'", b.label]];
+      [b tap]; n++;
+    } else if (n == 0 && end.timeIntervalSinceNow < 60) {
+      [self shot:@"stuck"];
+      [self log:[NSString stringWithFormat:@"no actionable button; web tree:\n%@", self.web.webViews.firstMatch.debugDescription]];
+      break;
+    }
+  }
+  [NSThread sleepForTimeInterval:12]; // let the app receive the callback, call FB APIs, flush events
+  [self shot:@"after_login"];
+  [self log:@"done"];
+}
+
+@end

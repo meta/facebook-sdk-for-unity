@@ -1,0 +1,75 @@
+// Test-harness XCTest: drives the FB Unity SDK's iOS IAP bridge (IAPUnityInterface C functions)
+// against StoreKit Testing using the package's FBSDKUnityStoreKit.storekit configuration.
+#import <XCTest/XCTest.h>
+#import <StoreKit/StoreKit.h>
+#import <StoreKitTest/StoreKitTest.h>
+#import <objc/message.h>
+
+@interface FBTestIAPBridgeTests : XCTestCase
+@property (nonatomic, strong) SKTestSession *session;
+@end
+
+@implementation FBTestIAPBridgeTests
+
+// The extern "C" IAP* functions in IAPUnityInterface.mm are hidden-visibility inside UnityFramework, so call
+// exactly what each of them forwards to: [[IAPUnityInterface sharedInstance] <selector>].
+static BOOL FBTestSend(NSString *className, NSString *singletonSel, NSString *sel) {
+  Class cls = NSClassFromString(className);
+  id obj = cls ? ((id (*)(id, SEL))objc_msgSend)(cls, NSSelectorFromString(singletonSel)) : nil;
+  BOOL ok = obj && [obj respondsToSelector:NSSelectorFromString(sel)];
+  NSLog(@"[FBTEST] IAP_XCTEST INFO call [[%@ %@] %@] resolved=%d", className, singletonSel, sel, ok);
+  if (ok) ((void (*)(id, SEL))objc_msgSend)(obj, NSSelectorFromString(sel));
+  return ok;
+}
+static BOOL FBTestCall(const char *bridgeFn) {
+  NSString *n = @(bridgeFn);
+  if ([n isEqualToString:@"FBTest_Flush"]) return FBTestSend(@"FBSDKAppEvents", @"shared", @"flush");
+  NSDictionary *map = @{ @"IAPInitializeSK2": @"initializeSK2", @"IAPPurchaseConsumable": @"purchaseConsumable",
+                         @"IAPPurchaseNonConsumable": @"purchaseNonConsumable", @"IAPPurchaseSubscription": @"purchaseSubscription" };
+  return FBTestSend(@"IAPUnityInterface", @"sharedInstance", map[n]);
+}
+
+- (void)spin:(NSTimeInterval)s {
+  [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]];
+}
+
+- (void)setUp {
+  NSError *err = nil;
+  self.session = [[SKTestSession alloc] initWithConfigurationFileNamed:@"FBSDKUnityStoreKit" error:&err];
+  XCTAssertNotNil(self.session, @"SKTestSession init failed: %@", err);
+  self.session.disableDialogs = YES;
+  [self.session clearTransactions];
+  NSLog(@"[FBTEST] IAP_XCTEST INFO SKTestSession ready (config=FBSDKUnityStoreKit, dialogs disabled)");
+}
+
+- (void)testIAPBridgeSK2Purchases {
+  XCTAssertTrue(FBTestCall("IAPInitializeSK2"));
+  [self spin:6]; // product fetch is async
+  XCTAssertTrue(FBTestCall("IAPPurchaseConsumable"));
+  [self spin:6];
+  XCTAssertTrue(FBTestCall("IAPPurchaseNonConsumable"));
+  [self spin:6];
+  XCTAssertTrue(FBTestCall("IAPPurchaseSubscription"));
+  [self spin:8];
+
+  NSArray<SKTestTransaction *> *txs = self.session.allTransactions;
+  NSMutableSet *ids = [NSMutableSet set];
+  for (SKTestTransaction *t in txs) {
+    [ids addObject:t.productIdentifier];
+    NSLog(@"[FBTEST] IAP_XCTEST INFO transaction product=%@ state=%ld", t.productIdentifier, (long)t.state);
+  }
+  NSLog(@"[FBTEST] IAP_XCTEST %@ transactions=%lu products=%@", txs.count >= 3 ? @"PASS" : @"FAIL",
+        (unsigned long)txs.count, [[ids allObjects] componentsJoinedByString:@","]);
+  XCTAssertTrue([ids containsObject:@"com.fbsdk.unity.consumable"]);
+  XCTAssertTrue([ids containsObject:@"com.fbsdk.unity.nonconsumable"]);
+  XCTAssertTrue([ids containsObject:@"com.fbsdk.unity.subscription"]);
+
+  // Give the FB SDK's automatic IAP logging time to observe the transactions, then flush to the server.
+  // The FB iOS SDK holds purchase events for manual/implicit de-duplication before sending them.
+  NSLog(@"[FBTEST] IAP_XCTEST INFO waiting 90s for FB purchase de-dup window, then flushing");
+  [self spin:90];
+  FBTestCall("FBTest_Flush");
+  [self spin:20];
+}
+
+@end

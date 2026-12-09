@@ -1,0 +1,78 @@
+// Test-harness XCUITest: opens App Link URLs in the FB Unity SDK test app (cold + warm start).
+// The app logs FB.GetAppLink results as "[FBTEST] APPLINK_*" lines; the run script collects them from the unified log.
+#import <XCTest/XCTest.h>
+
+@interface FBTestAppLinkUITests : XCTestCase
+@property (nonatomic, strong) XCUIApplication *app;
+@property (nonatomic, strong) XCUIApplication *springboard;
+@end
+
+@implementation FBTestAppLinkUITests
+
+- (void)log:(NSString *)m { NSLog(@"[FBTEST] UITEST %@", m); }
+
+- (void)setUp {
+  self.continueAfterFailure = YES;
+  self.app = [[XCUIApplication alloc] initWithBundleIdentifier:@"com.fbsdk.unitytest"];
+  self.app.launchEnvironment = @{ @"FBTEST_MODE": @"applink", @"FBTEST_SKIP_ATT": @"1" };
+  self.springboard = [[XCUIApplication alloc] initWithBundleIdentifier:@"com.apple.springboard"];
+}
+
+- (void)dismissATTIfShown {
+  XCUIElement *allow = self.springboard.alerts.buttons[@"Allow"];
+  if (allow.exists) { [allow tap]; [self log:@"dismissed ATT prompt (Allow)"]; }
+}
+
+- (void)tapOpenPromptIfShown {
+  XCUIElement *open = self.springboard.alerts.buttons[@"Open"];
+  if ([open waitForExistenceWithTimeout:4]) { [open tap]; [self log:@"tapped 'Open' on URL prompt"]; }
+}
+
+- (void)openURL:(NSString *)u viaSystem:(BOOL)viaSystem {
+  NSURL *url = [NSURL URLWithString:u];
+  XCTAssertNotNil(url, @"bad URL %@", u);
+  if (@available(iOS 16.4, *)) {
+    // System route = like a user tapping a link: the running app receives it without being relaunched.
+    if (viaSystem) { [XCUIDevice.sharedDevice.system openURL:url]; [self log:@"opened via XCUIDevice.system"]; }
+    else [self.app openURL:url];
+  } else {
+    [[XCUIDevice sharedDevice] performSelector:@selector(openURL:) withObject:url];
+  }
+  [self tapOpenPromptIfShown];
+}
+
+- (void)runCase:(NSString *)name url:(NSString *)u cold:(BOOL)cold {
+  [self log:[NSString stringWithFormat:@"CASE %@ (%@ start) url=%@", name, cold ? @"cold" : @"warm", u]];
+  [self dismissATTIfShown];
+  if (cold) {
+    [self.app terminate];
+    [NSThread sleepForTimeInterval:2];
+  } else if (self.app.state != XCUIApplicationStateRunningForeground) {
+    [self.app launch];
+    [NSThread sleepForTimeInterval:12]; // let FB.Init + launch GetAppLink finish
+  }
+  if (!cold) {
+    // Real-world warm start: the link is tapped in another app, so ours is in the background when it arrives.
+    [XCUIDevice.sharedDevice pressButton:XCUIDeviceButtonHome];
+    [NSThread sleepForTimeInterval:2];
+    [self log:[NSString stringWithFormat:@"pressed Home; app state=%ld (3=background)", (long)self.app.state]];
+  }
+  int pidBefore = self.app.state != XCUIApplicationStateNotRunning ? 1 : 0;
+  [self openURL:u viaSystem:!cold];
+  [NSThread sleepForTimeInterval:cold ? 14 : 6];
+  if (!cold) [self log:[NSString stringWithFormat:@"warm check: app was running before=%d, running now=%d", pidBefore, self.app.state == XCUIApplicationStateRunningForeground]];
+  [self log:[NSString stringWithFormat:@"END %@", name]];
+}
+
+- (void)testAppLinks {
+  NSDictionary *env = NSProcessInfo.processInfo.environment;
+  NSString *s = env[@"FBTEST_APPLINK_SCHEME"] ?: @"fbunitytest";
+  NSString *al = env[@"FBTEST_ALDATA"] ?: @"";
+  [self runCase:@"2_cold_plain" url:[NSString stringWithFormat:@"%@://product/42?utm_source=cold_plain", s] cold:YES];
+  [self runCase:@"3_cold_al" url:[NSString stringWithFormat:@"%@://product/42?al_applink_data=%@", s, al] cold:YES];
+  [self.app terminate];
+  [self runCase:@"4_warm_plain" url:[NSString stringWithFormat:@"%@://promo/spring?utm_source=warm_plain", s] cold:NO];
+  [self runCase:@"5_warm_al" url:[NSString stringWithFormat:@"%@://promo/summer?al_applink_data=%@", s, al] cold:NO];
+}
+
+@end

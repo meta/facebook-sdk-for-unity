@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <queries><package android:name="__TARGET_PACKAGE__" /></queries>
+  <application android:label="AppLink Sender">
+    <activity android:name=".SendActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
+  </application>
+</manifest>
