@@ -8,7 +8,12 @@ soft() { printf '  \033[33mWARN\033[0m  %-28s %s\n' "$1" "$2"; warn=1; }
 
 echo "config: $FBTEST_CONFIG $( [ -f "$FBTEST_CONFIG" ] && echo '(found)' || echo '(not found; using env/defaults)')"
 echo "== inputs"
-[ -f "${FBTEST_UNITYPACKAGE:-/nonexistent}" ] && ok FBTEST_UNITYPACKAGE "$FBTEST_UNITYPACKAGE ($(stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$FBTEST_UNITYPACKAGE"))" || bad FBTEST_UNITYPACKAGE "no ~/Downloads/FacebookSDK*.unitypackage; set FBTEST_UNITYPACKAGE=/path/to/pkg"
+if [ "$FBTEST_PACKAGE_FROM_REPO" = 1 ]; then
+  _rev="$(cd "$FBTEST_REPO" && sl log -r . -T '{node|short} {desc|firstline}' 2>/dev/null | cut -c1-70)"
+  [ -f "$FBTEST_REPO/Facebook.sln" ] && ok FBTEST_UNITYPACKAGE "repo: build from $FBTEST_REPO (${_rev:-?}) -> $FBTEST_UNITYPACKAGE" || bad FBTEST_UNITYPACKAGE "repo: $FBTEST_REPO is not the Unity SDK repo"
+else
+  [ -f "${FBTEST_UNITYPACKAGE:-/nonexistent}" ] && ok FBTEST_UNITYPACKAGE "$FBTEST_UNITYPACKAGE ($(stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$FBTEST_UNITYPACKAGE"))" || bad FBTEST_UNITYPACKAGE "no ~/Downloads/FacebookSDK*.unitypackage; set FBTEST_UNITYPACKAGE=/path/to/pkg (or =repo to build from this checkout)"
+fi
 [ "${FB_APP_ID:-}" = "$FBTEST_DEFAULT_APP_ID" ] && _appsrc="default: IOS SDK Hackbook" || _appsrc="custom"
 [[ "${FB_APP_ID:-}" =~ ^[0-9]{5,}$ ]] && ok FB_APP_ID "$FB_APP_ID ($_appsrc)" || bad FB_APP_ID "numeric Facebook App ID"
 [[ "${FB_CLIENT_TOKEN:-}" =~ ^[0-9a-f]{32}$ ]] && ok FB_CLIENT_TOKEN "set (${FB_CLIENT_TOKEN:0:4}…)" || bad FB_CLIENT_TOKEN "32-hex client token (Settings > Advanced)"
@@ -37,10 +42,15 @@ if [ -n "$FBTEST_AVD" ] && "$FBTEST_ANDROID_SDK/emulator/emulator" -list-avds 2>
   [[ "$img" == *playstore* ]] && ok "AVD $FBTEST_AVD" "$img" || soft "AVD $FBTEST_AVD" "not a Google Play image ($img): Play Billing tests will fail"
 else bad "AVD ${FBTEST_AVD:-<none>}" "no AVD found: create one with a Google Play system image (Android Studio > Device Manager)"; fi
 command -v python3 >/dev/null && ok python3 "" || bad python3 ""
+if [ "$FBTEST_PACKAGE_FROM_REPO" = 1 ]; then
+  [ -x "$FBTEST_UNITY_EDITORS_DIR/$FBTEST_PACKAGE_UNITY_VERSION/Unity.app/Contents/MacOS/Unity" ] && ok "package build: Unity" "$FBTEST_PACKAGE_UNITY_VERSION" || bad "package build: Unity" "$FBTEST_PACKAGE_UNITY_VERSION not installed (CI builds the package with it; or set FBTEST_PACKAGE_UNITY_VERSION)"
+  for _t in mono msbuild nuget; do command -v $_t >/dev/null && ok "package build: $_t" "" || bad "package build: $_t" "install Mono (mono-project.com)"; done
+  /usr/libexec/java_home -v 11 >/dev/null 2>&1 && ok "package build: JDK 11" "$(/usr/libexec/java_home -v 11)" || bad "package build: JDK 11" "needed by the Android wrapper's Gradle 7.5 (brew install openjdk@11)"
+fi
 
 echo "== optional inputs"
 [ -n "${FBTEST_TEST_USER_EMAIL:-}" ] && [ -f "${FBTEST_TEST_USER_PASSWORD_FILE:-/nonexistent}" ] && ok "test user" "$FBTEST_TEST_USER_EMAIL" || soft "test user" "none -> iOS login skipped. Ask the user for a test user of app $FB_APP_ID, then: scripts/set_test_user.sh <email>"
-_in_repo="$(cd "$SKILL_DIR/../../.." 2>/dev/null && pwd -P)/UnitySDK/IAP-android-wrapper"
+_in_repo="$FBTEST_REPO/UnitySDK/IAP-android-wrapper"
 if [ -n "${FBTEST_IAP_BRIDGE_SRC:-}" ]; then
   [ -f "$FBTEST_IAP_BRIDGE_SRC/IAPUnity/build.gradle" ] && ok "GPBL bridge source" "override: $FBTEST_IAP_BRIDGE_SRC" || bad "GPBL bridge source" "FBTEST_IAP_BRIDGE_SRC has no IAPUnity module"
 elif [ -f "$_in_repo/IAPUnity/build.gradle" ]; then ok "GPBL bridge source" "repo: $_in_repo"

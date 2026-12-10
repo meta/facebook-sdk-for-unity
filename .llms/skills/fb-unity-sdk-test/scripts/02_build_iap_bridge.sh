@@ -5,7 +5,7 @@
 # the Unity SDK repo this skill lives in (xplat/unity-sdk/UnitySDK/IAP-android-wrapper), or a vendored copy in
 # assets/iap_bridge (only in copies of the skill made outside the repo). The build runs in a scratch copy.
 . "$(dirname "$0")/lib/common.sh"
-IN_REPO="$(cd "$SKILL_DIR/../../.." 2>/dev/null && pwd -P)/UnitySDK/IAP-android-wrapper"   # <repo>/.llms/skills/<skill>
+IN_REPO="$FBTEST_REPO/UnitySDK/IAP-android-wrapper"
 if [ -n "${FBTEST_IAP_BRIDGE_SRC:-}" ]; then SRC="$FBTEST_IAP_BRIDGE_SRC"; log "bridge source: $SRC (override)"
 elif [ -f "$IN_REPO/IAPUnity/build.gradle" ]; then SRC="$IN_REPO"; log "bridge source: $SRC (repo)"
 elif [ -f "$SKILL_DIR/assets/iap_bridge/IAPUnity/build.gradle" ]; then SRC="$SKILL_DIR/assets/iap_bridge"; log "bridge source: vendored copy"

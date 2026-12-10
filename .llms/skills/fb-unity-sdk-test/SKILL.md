@@ -5,8 +5,9 @@ description: >
   simulator: FB.Init, Login (classic/limited), App Events (+ server upload), IAP (manual LogPurchase, GPBL bridge +
   Play test purchase, StoreKit SK2 bridge, automatic purchase logging) and App Link URLs (cold/warm, App Links
   protocol, deferred API). Zero-config: defaults to the shared "IOS SDK Hackbook" test app (421415891237674) and the
-  newest ~/Downloads/FacebookSDK*.unitypackage. Use when asked to test/verify/QA the Unity SDK, a
-  FacebookSDK.unitypackage, or any of those features in a Unity test app, or to re-run the Unity SDK compatibility test plan.
+  newest ~/Downloads/FacebookSDK*.unitypackage, or builds the package from the current checkout
+  (FBTEST_UNITYPACKAGE=repo). Use when asked to test/verify/QA the Unity SDK, a FacebookSDK.unitypackage, a Unity SDK
+  diff, or any of those features in a Unity test app, or to re-run the Unity SDK compatibility test plan.
 metadata:
   oncalls: ['app_signals']
 ---
@@ -30,6 +31,8 @@ and writes `results/REPORT.md`.
 **No inputs are required** (details in `SPEC.md`). Defaults: the newest `~/Downloads/FacebookSDK*.unitypackage`, the
 Hackbook app above, the GPBL bridge source from this repo, and auto-detected Unity, Xcode, AVD, emulator, simulator, and proxy.
 Overrides go in env vars or `~/.config/fb-unity-sdk-test/config.env`.
+To test a diff or local changes instead of a downloaded release, set `FBTEST_UNITYPACKAGE=repo`: `run_all.sh` first builds
+the package from this checkout (uncommitted changes included) with `build_unitypackage.sh`, in a scratch copy (~10 min).
 
 1. Run `bash scripts/00_preflight.sh` and fix every `MISS`.
 2. Show the user the package path and date preflight picked, and say which app the run uses (Hackbook unless overridden).
@@ -48,6 +51,7 @@ Overrides go in env vars or `~/.config/fb-unity-sdk-test/config.env`.
 ```bash
 S=<this skill's directory>/scripts   # xplat/unity-sdk/.llms/skills/fb-unity-sdk-test/scripts
 bash $S/run_all.sh all            # or: android | ios ; add --skip-setup to reuse an existing project
+FBTEST_UNITYPACKAGE=repo bash $S/run_all.sh all   # test the current checkout (e.g. a diff) instead of a download
 cat ~/FBSDKTest/results/REPORT.md
 ```
 Or step by step (each script appends to `results/<name>.result`; logs in `$FBTEST_WORKDIR/logs`, redacted):
@@ -57,6 +61,7 @@ Or step by step (each script appends to `results/<name>.result`; logs in `$FBTES
 | `00_preflight.sh` | Resolved inputs and auto-detected tools/devices, app settings (warns if Android IAP auto-logging is off server-side) |
 | `01_setup_project.sh` | Create project, add uGUI + legacy input, import package, install harness, Configure, EDM resolve |
 | `02_build_iap_bridge.sh` | Build `IAPUnity-release.aar` from the repo's `UnitySDK/IAP-android-wrapper` (or `FBTEST_IAP_BRIDGE_SRC`), JDK 17 → `Assets/Plugins/Android` |
+| `build_unitypackage.sh` | Build the package from this checkout like CI (configure, NuGet + DLLs, patched EDM, Android wrapper, export) in `$FBTEST_WORKDIR/package`; used when `FBTEST_UNITYPACKAGE=repo` |
 | `set_test_user.sh <email>` | Save the iOS-login test user (password from stdin or a hidden prompt) to `~/.config/fb-unity-sdk-test` |
 | `03_start_devices.sh [android\|ios]` | Boot emulator (+proxy), create/boot dedicated simulator |
 | `10_android_build.sh` | IL2CPP arm64 APK; checks manifest (App ID, app-link scheme, Billing, bridge in dex) |
@@ -97,6 +102,10 @@ new — investigate before reporting. Confirm root causes from source when possi
 - **Proxy**: Gradle ignores `HTTPS_PROXY` (harness writes `systemProp.*` into `gradleTemplate.properties`; never put `|` in `GRADLE_OPTS`).
   The emulator needs `settings put global http_proxy 10.0.2.2:<port>` or every Graph call fails with `UnknownHostException`.
 - **Client token**: placeholder token → `400 Invalid OAuth access token signature` on all app-level calls.
+- **Emulator storage**: a full `/data` gives `INSTALL_FAILED_INSUFFICIENT_STORAGE` (replacing an app needs room for both copies).
+  `pm trim-caches` rarely helps; ask the user before uninstalling old test apps.
+- **Package build from the repo**: don't use the repo's `scripts/setup.sh` locally: its EDM import passes `-projectPath=<path>`,
+  which Unity ignores, so it opens the last-used project (possibly a skill test project). `build_unitypackage.sh` avoids it.
 - **Provider clash**: another installed app on the same App ID owns `FacebookContentProvider<appId>` → `INSTALL_FAILED_CONFLICTING_PROVIDER`; harness strips the provider.
 - **Signature mismatch** with an older build of the same package → must uninstall (ask first).
 - **SwiftPM in a sandbox**: `sandbox-exec: Operation not permitted` → `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES`.

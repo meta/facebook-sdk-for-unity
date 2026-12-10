@@ -28,12 +28,20 @@ elif [ -z "${FB_CLIENT_TOKEN:-}" ] && [ "$FB_APP_ID" = "$FBTEST_DEFAULT_APP_ID" 
   FB_CLIENT_TOKEN="$FBTEST_DEFAULT_CLIENT_TOKEN"
 fi
 
-# Package under test: newest FacebookSDK*.unitypackage in ~/Downloads.
-if [ -z "${FBTEST_UNITYPACKAGE:-}" ]; then
-  FBTEST_UNITYPACKAGE="$(ls -t "$HOME"/Downloads/FacebookSDK*.unitypackage 2>/dev/null | head -1)"
-fi
-
 : "${FBTEST_WORKDIR:=$HOME/FBSDKTest}"
+FBTEST_REPO="$(cd "$SKILL_DIR/../../.." 2>/dev/null && pwd -P)"   # <repo>/.llms/skills/<skill>
+
+# Package under test: newest FacebookSDK*.unitypackage in ~/Downloads. FBTEST_UNITYPACKAGE=repo builds it from this
+# checkout instead (build_unitypackage.sh), with the Unity version CI builds packages with.
+# The flag is exported because steps run by run_all.sh inherit FBTEST_UNITYPACKAGE already rewritten to the path.
+if [ "${FBTEST_UNITYPACKAGE:-}" = "repo" ] || [ "${FBTEST_PACKAGE_FROM_REPO:-0}" = 1 ]; then
+  export FBTEST_PACKAGE_FROM_REPO=1
+  FBTEST_UNITYPACKAGE="$FBTEST_WORKDIR/package/facebook-unity-sdk.unitypackage"
+else
+  FBTEST_PACKAGE_FROM_REPO=0
+  [ -n "${FBTEST_UNITYPACKAGE:-}" ] || FBTEST_UNITYPACKAGE="$(ls -t "$HOME"/Downloads/FacebookSDK*.unitypackage 2>/dev/null | head -1)"
+fi
+: "${FBTEST_PACKAGE_UNITY_VERSION:=2021.3.33f1}"
 : "${FBTEST_UNITY_EDITORS_DIR:=/Applications/Unity/Hub/Editor}"
 # Unity: the validated version if installed, else the newest final (fN) release with Android + iOS modules.
 FBTEST_VALIDATED_UNITY="6000.3.29f1"

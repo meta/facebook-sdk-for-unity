@@ -1,5 +1,6 @@
 #!/bin/bash
 # Run the whole suite. Usage: run_all.sh [android|ios|all] [--skip-setup]
+# FBTEST_UNITYPACKAGE=repo builds the package from this checkout first (skipped with --skip-setup).
 # Each step is independent; a failing step is recorded and the run continues.
 . "$(dirname "$0")/lib/common.sh"
 D="$(dirname "$0")"; WHICH="${1:-all}"; SKIP_SETUP=0; [ "${2:-}" = "--skip-setup" ] && SKIP_SETUP=1
@@ -8,6 +9,9 @@ step() { log "===== $1"; bash "$D/$1" "${@:2}" || log "step $1 exited non-zero (
 bash "$D/00_preflight.sh" || die "preflight failed; fix the MISS items (see SPEC.md)"
 rm -f "$RESULTS"/*.result
 if [ $SKIP_SETUP = 0 ]; then
+  if [ "$FBTEST_PACKAGE_FROM_REPO" = 1 ]; then
+    log "===== build_unitypackage.sh"; bash "$D/build_unitypackage.sh" || die "package build failed; nothing to test"
+  fi
   step 01_setup_project.sh
   step 02_build_iap_bridge.sh
 fi

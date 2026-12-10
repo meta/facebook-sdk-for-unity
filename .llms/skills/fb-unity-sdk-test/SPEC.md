@@ -13,7 +13,7 @@ Env vars beat the config file. Never commit a filled config.
 
 | Variable | Default | Override when |
 |---|---|---|
-| `FBTEST_UNITYPACKAGE` | Newest `~/Downloads/FacebookSDK*.unitypackage` (preflight prints path + date — confirm it's the build the user means) | The package lives elsewhere, or several are in Downloads |
+| `FBTEST_UNITYPACKAGE` | Newest `~/Downloads/FacebookSDK*.unitypackage` (preflight prints path + date — confirm it's the build the user means) | The package lives elsewhere, or several are in Downloads. `repo` = build it from this checkout (uncommitted changes included) with `build_unitypackage.sh`, to test a diff; the report records the commit. |
 | `FB_APP_ID` + `FB_CLIENT_TOKEN` | `421415891237674` ("IOS SDK Hackbook") + its client token, baked into `scripts/lib/common.sh` | Testing with another app. Set **both** (client token: Settings → Advanced → Security; low sensitivity, **not** the App Secret). Setting only the token is an error. |
 
 The Hackbook client token is not a secret: client tokens ship in every app binary built for the app. A wrong token makes every app-level Graph call fail with `400 Invalid OAuth access token signature`.
@@ -43,6 +43,7 @@ The Hackbook client token is not a secret: client tokens ship in every app binar
 - An iOS simulator runtime. `03_start_devices.sh` creates `FBSDKUnityTest-<type>` with the newest plain "iPhone N" type an installed runtime supports, on the newest such runtime (`FBTEST_IOS_DEVICE_TYPE`, `FBTEST_IOS_RUNTIME`).
 - Network proxy: parsed from `HTTPS_PROXY` (`FBTEST_PROXY_HOST`/`_PORT`) and applied to Gradle and the emulator, which ignore `HTTPS_PROXY`.
 - JDK 17 for the GPBL bridge build: the Unity-bundled OpenJDK.
+- Only with `FBTEST_UNITYPACKAGE=repo`: Unity `2021.3.33f1` (the version CI builds packages with; `FBTEST_PACKAGE_UNITY_VERSION`), Mono with `msbuild` and `nuget`, JDK 11 (the Android wrapper's Gradle 7.5), and network access to GitHub for the External Dependency Manager.
 
 ## 4. Outputs
 
@@ -54,7 +55,7 @@ The Hackbook client token is not a secret: client tokens ship in every app binar
 
 Nothing is needed to *start*. Before the steps that touch the user's devices or accounts, ask:
 
-1. **Confirm the package**: show the path and date that preflight picked (it may be an older download).
+1. **Confirm the package**: show the path and date that preflight picked (it may be an older download). For a diff or local change, build from the checkout instead (`FBTEST_UNITYPACKAGE=repo`).
 2. **Uninstall permission** (`FBTEST_ALLOW_UNINSTALL=1`): only needed if preflight reports an existing `FBTEST_ANDROID_PACKAGE` signed with another key.
 3. **Play test purchases** (`FBTEST_ALLOW_PLAY_TEST_PURCHASE=1`): test card, no charge, on the emulator's Google account. Without it, the purchase sheet is verified but not confirmed.
 4. **iOS login** (if no test user is configured): ask for a Facebook test user email + password of the app under test, then save it with `scripts/set_test_user.sh`; or skip that check. Never accept a personal Facebook password.

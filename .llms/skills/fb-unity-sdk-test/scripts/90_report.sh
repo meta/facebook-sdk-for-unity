@@ -25,7 +25,9 @@ for plat, chk, st, det, src in rows:
     summary[k] = max(summary.get(k, "INFO"), st, key=lambda s: rank.get(s, 0))
 icon = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌", "INFO": "ℹ️", None: "—"}
 known = open(baseline).read() if os.path.exists(baseline) else ""
-out = [f"# FB Unity SDK test report", "", f"- Package: `{pkg}`", f"- App ID: {app}", f"- Generated: {datetime.datetime.now():%Y-%m-%d %H:%M}", "",
+info = os.path.join(os.path.dirname(pkg), "BUILD_INFO")
+built = ["- Built from: " + " / ".join(l.strip() for l in open(info) if l.strip())] if os.path.exists(info) else []
+out = [f"# FB Unity SDK test report", "", f"- Package: `{pkg}`"] + built + [f"- App ID: {app}", f"- Generated: {datetime.datetime.now():%Y-%m-%d %H:%M}", "",
        "| Area | Android | iOS |", "|---|---|---|"]
 for a in order:
     if not any(k[0] == a for k in summary): continue
