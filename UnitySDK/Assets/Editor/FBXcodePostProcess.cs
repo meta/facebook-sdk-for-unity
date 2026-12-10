@@ -129,24 +129,24 @@ namespace Facebook.Unity.PostProcess
                 return;
             }
 
-            string plistPath = ResolveInfoPlistPath(pathToBuiltProject);
-            if (plistPath == null)
-            {
-                Debug.LogError(
-                    "Could not find Info.plist under " + pathToBuiltProject +
-                    ". The Facebook app ID, client token and URL schemes were not written.");
-            }
-            else
-            {
-                XCodePostProcess.UpdatePlistAtPath(plistPath);
-            }
-
             string projectPath = PBXProject.GetPBXProjectPath(pathToBuiltProject);
             PBXProject project = new PBXProject();
             project.ReadFromFile(projectPath);
+            string mainTargetGuid = project.GetUnityMainTargetGuid();
+
+            string plistPath = GetInfoPlistPath(project, mainTargetGuid, pathToBuiltProject);
+            if (File.Exists(plistPath))
+            {
+                XCodePostProcess.UpdatePlistAtPath(plistPath);
+            }
+            else
+            {
+                Debug.LogError(
+                    "Could not find the app's Info.plist at " + plistPath +
+                    ". The Facebook app ID, client token and URL schemes were not written.");
+            }
 
             // The native plugin compiles into UnityFramework, so it needs configuring too.
-            string mainTargetGuid = project.GetUnityMainTargetGuid();
             string frameworkTargetGuid = project.GetUnityFrameworkTargetGuid();
             ConfigureTarget(project, mainTargetGuid);
             ConfigureTarget(project, frameworkTargetGuid);
@@ -192,29 +192,19 @@ namespace Facebook.Unity.PostProcess
             }
         }
 
-        // The .xcodeproj name, and the directory Swift nests Info.plist in. Not the target name.
-        private static string GetXcodeProjectName(string pathToBuiltProject)
+        // Unity places Info.plist differently per Xcode project type and Unity version, so read the
+        // path from the app target's build settings. Xcode resolves it relative to the project
+        // directory, which is the build root.
+        private static string GetInfoPlistPath(PBXProject project, string mainTargetGuid, string pathToBuiltProject)
         {
-            string xcodeProjectDirectory = Path.GetDirectoryName(
-                PBXProject.GetPBXProjectPath(pathToBuiltProject));
-
-            return Path.GetFileNameWithoutExtension(xcodeProjectDirectory);
-        }
-
-        // Objective-C emits Info.plist at the build root; Swift nests it under the project dir.
-        private static string ResolveInfoPlistPath(string pathToBuiltProject)
-        {
-            string atBuildRoot = Path.Combine(pathToBuiltProject, "Info.plist");
-            if (File.Exists(atBuildRoot))
+            string infoPlistFile = project.GetBuildPropertyForAnyConfig(mainTargetGuid, "INFOPLIST_FILE");
+            if (string.IsNullOrEmpty(infoPlistFile))
             {
-                return atBuildRoot;
+                return Path.Combine(pathToBuiltProject, "Info.plist");
             }
 
-            string underProjectDirectory = Path.Combine(
-                Path.Combine(pathToBuiltProject, GetXcodeProjectName(pathToBuiltProject)),
-                "Info.plist");
-
-            return File.Exists(underProjectDirectory) ? underProjectDirectory : null;
+            infoPlistFile = Regex.Replace(infoPlistFile, @"^\$[({](SRCROOT|PROJECT_DIR)[)}]/", string.Empty);
+            return Path.Combine(pathToBuiltProject, infoPlistFile);
         }
 #endif
     }

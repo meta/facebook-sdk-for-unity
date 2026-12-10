@@ -133,18 +133,21 @@ fi
 # --- 2. Info.plist -----------------------------------------------------------
 echo
 echo "Info.plist"
-if [ -f "$EXPORT/Info.plist" ]; then
-  PLIST="$EXPORT/Info.plist"
-elif [ -f "$EXPORT/$PROJECT_NAME/Info.plist" ]; then
-  PLIST="$EXPORT/$PROJECT_NAME/Info.plist"
-else
-  PLIST=""
-fi
+# The app target's INFOPLIST_FILE, the same build setting FBXcodePostProcess.cs reads.
+INFOPLIST_FILE=$(plutil -convert json -o - "$PBXPROJ" 2>/dev/null | python3 -c "
+import json,sys
+o=json.load(sys.stdin)['objects']
+t=[v for v in o.values() if v.get('isa')=='PBXNativeTarget' and v.get('name')=='$EXPECTED_TARGET']
+cfgs=o[t[0]['buildConfigurationList']]['buildConfigurations'] if t else []
+vals=sorted({o[c]['buildSettings'].get('INFOPLIST_FILE') for c in cfgs} - {None})
+print(vals[0] if vals else '')
+" 2>/dev/null | sed -E 's#^\$[({](SRCROOT|PROJECT_DIR)[)}]/##')
+PLIST="$EXPORT/${INFOPLIST_FILE:-Info.plist}"
 
-if [ -z "$PLIST" ]; then
-  bad "Info.plist located" "checked build root and $PROJECT_NAME/ — ResolveInfoPlistPath would also have failed"
+if [ ! -f "$PLIST" ]; then
+  bad "Info.plist located" "INFOPLIST_FILE = '$INFOPLIST_FILE', but there is no file at ${PLIST#"$EXPORT"/}"
 else
-  info "at ${PLIST#$EXPORT/}"
+  info "at ${PLIST#"$EXPORT"/} (INFOPLIST_FILE = ${INFOPLIST_FILE:-unset})"
   for KEY in FacebookAppID FacebookClientToken; do
     VALUE=$($PLISTBUDDY -c "Print :$KEY" "$PLIST" 2>/dev/null)
     if [ -n "$VALUE" ]; then ok "$KEY = $VALUE"; else bad "$KEY present"; fi
