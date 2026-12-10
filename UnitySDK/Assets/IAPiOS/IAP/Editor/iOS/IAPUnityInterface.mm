@@ -18,6 +18,7 @@
 
 #import "IAPUnityInterface.h"
 #import "IAPSK1.h"
+#import "IAPSK2Bridge.h"
 
 typedef enum {
     SK1=1,
@@ -54,9 +55,7 @@ typedef enum {
 - (void)initializeSK2
 {
   self.skIntegration = SK2;
-  if (@available(iOS 15.0, *)) {
-    [[IAPSK2 shared] initialize];
-  }
+  [IAPSK2Bridge initializeStore];
 }
 
 - (void)purchaseConsumable
@@ -65,9 +64,7 @@ typedef enum {
   if (self.skIntegration == SK1) {
     [[IAPSK1 sharedInstance] purchaseConsumable];
   } else if (self.skIntegration == SK2) {
-    if (@available(iOS 15.0, *)) {
-      [[IAPSK2 shared] purchaseConsumable];
-    }
+    [IAPSK2Bridge purchaseConsumable];
   }
 }
 
@@ -77,9 +74,7 @@ typedef enum {
   if (self.skIntegration == SK1) {
     [[IAPSK1 sharedInstance] purchaseNonConsumable];
   } else if (self.skIntegration == SK2) {
-    if (@available(iOS 15.0, *)) {
-      [[IAPSK2 shared] purchaseNonConsumable];
-    }
+    [IAPSK2Bridge purchaseNonConsumable];
   }
 }
 
@@ -89,9 +84,7 @@ typedef enum {
   if (self.skIntegration == SK1) {
     [[IAPSK1 sharedInstance] purchaseSubscription];
   } else if (self.skIntegration == SK2) {
-    if (@available(iOS 15.0, *)) {
-      [[IAPSK2 shared] purchaseSubscription];
-    }
+    [IAPSK2Bridge purchaseSubscription];
   }
 }
 

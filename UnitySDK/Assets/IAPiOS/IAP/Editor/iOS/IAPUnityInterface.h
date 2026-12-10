@@ -17,7 +17,6 @@
 // CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #import <UIKit/UIKit.h>
-#import <UnityFramework/UnityFramework-Swift.h>
 
 @interface IAPUnityInterface : NSObject
 

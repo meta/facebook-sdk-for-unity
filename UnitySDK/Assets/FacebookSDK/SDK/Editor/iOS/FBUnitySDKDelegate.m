@@ -19,6 +19,7 @@
 #import <FBSDKCoreKit/FBSDKCoreKit.h>
 #import "FBUnitySDKDelegate.h"
 #import "FBUnityUtility.h"
+#import <UnityFramework/UnityFramework-Swift.h>
 
 NSString *const FBUnityMessageName_OnAppRequestsComplete = @"OnAppRequestsComplete";
 NSString *const FBUnityMessageName_OnGetAppLinkComplete = @"OnGetAppLinkComplete";
@@ -45,6 +46,11 @@ NSString *const FBUnityMessageName_OnTournamentDialogCancel = @"OnTournamentDial
 NSString *const FBUnityMessageName_OnTournamentDialogError = @"OnTournamentDialogError";
 
 static NSMutableArray *g_instances;
+
+// Declared here rather than in the header: the protocol comes from UnityFramework-Swift.h, which must stay out of
+// Objective-C++ files (see FBUnityTournaments.m).
+@interface FBUnitySDKDelegate () <FBSDKShareTournamentDialogDelegate>
+@end
 
 @implementation FBUnitySDKDelegate {
   int _requestID;

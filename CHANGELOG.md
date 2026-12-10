@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the callback immediately with an empty result. These methods will be removed in a future release.
 
 ### Fixed
+- iOS: Xcode builds no longer fail with errors such as "cannot find protocol declaration for
+  'SKPaymentTransactionObserver'" in `UnityFramework-Swift.h` when the game's own Swift code
+  uses types from a framework the SDK doesn't import (for example a class that conforms to a
+  StoreKit or GameKit protocol). The SDK's Objective-C++ sources no longer import that header.
 - iOS: projects without pod dependencies no longer attempt to install CocoaPods or
   Ruby gems, or report misleading missing-pod link errors. The bundled EDM4U iOS
   resolver is rebuilt as `1.2.188.1`; XML/programmatic pods and existing Podfiles
