@@ -11,7 +11,6 @@ using UnityEngine;
 //  2. adds it + an SKTestSession-based XCTest (FBTestIAPBridgeTests.m) to the "Unity-iPhone Tests" target
 public static class FBTestStoreKitPostProcess
 {
-    const string StoreKitSrc = "Assets/IAPiOS/IAP/Editor/iOS/FBSDKUnityStoreKit.storekit";
     const string TestSrc = "Assets/FBTest/Editor/iOSTests/FBTestIAPBridgeTests.m.txt";
 
     [PostProcessBuild(500)]
@@ -19,7 +18,13 @@ public static class FBTestStoreKitPostProcess
     {
         if (target != BuildTarget.iOS) return;
 
-        File.Copy(StoreKitSrc, Path.Combine(path, "FBSDKUnityStoreKit.storekit"), true);
+        // Looked up by name: packages up to 19.0.1 ship it under Assets/IAPiOS, later ones under Assets/FacebookSDK/Examples/IAP.
+        string storeKitSrc = System.Array.Find(
+            System.Array.ConvertAll(AssetDatabase.FindAssets("FBSDKUnityStoreKit"), AssetDatabase.GUIDToAssetPath),
+            p => p.EndsWith("/FBSDKUnityStoreKit.storekit"));
+        if (storeKitSrc == null) throw new FileNotFoundException("FBSDKUnityStoreKit.storekit not found in the project");
+        Debug.Log("[FBTESTBUILD] StoreKit config: " + storeKitSrc);
+        File.Copy(storeKitSrc, Path.Combine(path, "FBSDKUnityStoreKit.storekit"), true);
         Directory.CreateDirectory(Path.Combine(path, "FBTestTests"));
         File.Copy(TestSrc, Path.Combine(path, "FBTestTests/FBTestIAPBridgeTests.m"), true);
 

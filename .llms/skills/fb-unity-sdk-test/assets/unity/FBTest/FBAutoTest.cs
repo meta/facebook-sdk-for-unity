@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Facebook.Unity;
+using Facebook.Unity.Example;   // IAPWrapper (global namespace in packages up to 19.0.1)
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

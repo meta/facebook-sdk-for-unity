@@ -36,8 +36,6 @@ namespace Facebook.Unity.Editor
         private const string StreamingAssetsPath = "Assets/StreamingAssets/";
         private const string ExternalDependencyManagerPath = "Assets/ExternalDependencyManager/";
         private const string EditorPath = "Assets/Editor/";
-        private const string ScriptsPath = "Assets/Scripts/";
-        private const string IAPiOSPath = "Assets/IAPiOS/";
 
         public enum Target
         {
@@ -93,8 +91,6 @@ namespace Facebook.Unity.Editor
                 fileList.AddRange(Directory.GetFiles(StreamingAssetsPath, "*.*", SearchOption.AllDirectories));
                 fileList.AddRange(Directory.GetFiles(ExternalDependencyManagerPath, "*.*", SearchOption.AllDirectories));
                 fileList.AddRange(Directory.GetFiles(EditorPath, "*.*", SearchOption.AllDirectories));
-                fileList.AddRange(Directory.GetFiles(ScriptsPath, "*.*", SearchOption.AllDirectories));
-                fileList.AddRange(Directory.GetFiles(IAPiOSPath, "*.*", SearchOption.AllDirectories));
 
                 // No IncludeDependencies: the list is already recursive, and the walk adds uGUI.
                 ExportPackageForCurrentUnity(fileList.ToArray(), path);

@@ -22,7 +22,7 @@ namespace Facebook.Unity.Tests.BuildPostProcess
             Assert.IsTrue(FacebookImporter.IsSdkAsset(assetPath));
         }
 
-        [TestCase("Assets/Scripts/IAPWrapper.cs")]
+        [TestCase("Assets/Scripts/PlayerController.cs")]
         [TestCase("Assets/Textures/hero.png")]
         [TestCase("Assets/MyGame/FacebookSDK/Plugins/Facebook.Unity.Android.dll")]
         [TestCase("assets/facebooksdk/Plugins/Facebook.Unity.Android.dll")]

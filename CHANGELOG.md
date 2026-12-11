@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The in-app purchase sample code that the IAP example scene uses now ships under
+  `Assets/FacebookSDK/Examples/IAP` instead of the top-level `Assets/Scripts` and `Assets/IAPiOS`
+  folders, and `IAPWrapper` and `IAPAndroidImpl` are now in the `Facebook.Unity.Example` namespace,
+  so they no longer clash with classes of the same name. Projects upgraded from an earlier version
+  keep the files at their old location, because Unity keeps imported assets where they are; you
+  can move the two folders under `Assets/FacebookSDK/Examples/IAP` yourself. Code that calls
+  `IAPWrapper` directly needs `using Facebook.Unity.Example;`.
+
 ### Deprecated
 - Player Finder (Friend Finder) has been discontinued. `FBGamingServices.OpenFriendFinderDialog`,
   `FB.OpenFriendFinderDialog`, `FB.Mobile.OpenFriendFinderDialog`, `FB.GetFriendFinderInvitations`
