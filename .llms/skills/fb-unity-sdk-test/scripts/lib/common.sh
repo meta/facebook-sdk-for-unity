@@ -59,10 +59,10 @@ fi
 
 : "${FBTEST_ANDROID_SDK:=$HOME/Library/Android/sdk}"
 # AVD: first one with a Google Play image (needed for Play Billing), else the first AVD.
-_avd_image() {
-  local d; d=$(grep -E '^path=' "$HOME/.android/avd/$1.ini" 2>/dev/null | cut -d= -f2-); d="${d:-$HOME/.android/avd/$1.avd}"
-  grep -E '^image.sysdir' "$d/config.ini" 2>/dev/null | cut -d= -f2 | tr -d ' '
+_avd_dir() {
+  local d; d=$(grep -E '^path=' "$HOME/.android/avd/$1.ini" 2>/dev/null | cut -d= -f2-); echo "${d:-$HOME/.android/avd/$1.avd}"
 }
+_avd_image() { grep -E '^image.sysdir' "$(_avd_dir "$1")/config.ini" 2>/dev/null | cut -d= -f2 | tr -d ' '; }
 if [ -z "${FBTEST_AVD:-}" ]; then
   _avds="$("$FBTEST_ANDROID_SDK/emulator/emulator" -list-avds 2>/dev/null | grep -v '^INFO')"
   for _a in $_avds; do [[ "$(_avd_image "$_a")" == *playstore* ]] && { FBTEST_AVD="$_a"; break; }; done
@@ -83,6 +83,9 @@ fi
 : "${FBTEST_STRIP_FB_CONTENT_PROVIDER:=1}"
 : "${FBTEST_ALLOW_UNINSTALL:=0}"
 : "${FBTEST_ALLOW_PLAY_TEST_PURCHASE:=0}"
+: "${FBTEST_ALLOW_EXISTING_FB_SESSION:=0}"   # 1 = Android login may reuse a Facebook session already in the emulator's Chrome
+: "${FBTEST_EMULATOR_CORES:=4}"; : "${FBTEST_EMULATOR_MEMORY_MB:=4096}"   # used when 03_start_devices.sh boots the emulator
+: "${FBTEST_KEEP_DEVICES:=0}"   # 1 = run_all.sh leaves the simulator (and an emulator it booted) running
 FBTEST_IOS_BUNDLE_ID="com.fbsdk.unitytest"   # harness constant (FBTestBuild.cs + XCUITests)
 
 PROJECT="$FBTEST_WORKDIR/FBUnityTestApp"
@@ -154,32 +157,47 @@ unity_batch() { # unity_batch <buildTarget> <method> <logname>
 
 sim_udid() { cat "$FBTEST_WORKDIR/sim_udid" 2>/dev/null; }
 
-# Android: tap the first UI node whose text/content-desc matches a regex (uses uiautomator dump).
-android_tap_text() {
-  local rx="$1" tmp xy
-  tmp="$(mktemp)"
-  "${A[@]}" exec-out uiautomator dump /dev/tty > "$tmp" 2>/dev/null
-  xy="$(python3 -I - "$rx" "$tmp" <<'PY'
+# ---- Android UI (uiautomator) ----
+# Every tap is scoped to one app package, so a label like "Phone" on the launcher can never be hit by mistake.
+android_ui_dump() { "${A[@]}" exec-out uiautomator dump /dev/tty > "$1" 2>/dev/null; }
+# android_ui_find <dump> <package> <regex|""> [class] [password]: center of the first node of <package> whose text or
+# content-desc matches <regex> (and whose class is [class], if given; "password" = only password fields).
+android_ui_find() {
+  python3 -I - "$@" <<'PY'
 import re, sys
-rx = re.compile(sys.argv[1], re.I)
-xml = open(sys.argv[2], errors="replace").read()
-for m in re.finditer(r'<node [^>]*>', xml):
-    n = m.group(0)
-    t = re.search(r'text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
-    label = (t.group(1) if t else "") or (d.group(1) if d else "")
-    if label and rx.search(label):
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
+f, pkg, rx = sys.argv[1], sys.argv[2], sys.argv[3]
+cls = sys.argv[4] if len(sys.argv) > 4 else ""
+pw_only = len(sys.argv) > 5 and sys.argv[5] == "password"
+rx = re.compile(rx, re.I) if rx else None
+for n in re.findall(r'<node [^>]*>', open(f, errors="replace").read()):
+    a = dict(re.findall(r'([\w-]+)="([^"]*)"', n))
+    if a.get("package") != pkg or (cls and a.get("class") != cls) or (pw_only and a.get("password") != "true"):
+        continue
+    if rx and not rx.search(a.get("text") or a.get("content-desc") or ""):
+        continue
+    b = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", a.get("bounds", ""))
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
-)"
-  rm -f "$tmp"
-  [ -n "$xy" ] || return 1
-  "${A[@]}" shell input tap $xy; log "tapped '$rx' at $xy"; return 0
 }
-
-android_wait_tap_text() { # android_wait_tap_text <regex> <timeout_s>
-  for _ in $(seq 1 "${2:-20}"); do android_tap_text "$1" && return 0; sleep 1; done; return 1
+# android_tap_in <package> <regex> [class]: tap the first matching node of <package> (fresh dump).
+android_tap_in() {
+  local tmp xy; tmp="$(mktemp)"; android_ui_dump "$tmp"
+  xy="$(android_ui_find "$tmp" "$@")"; rm -f "$tmp"
+  [ -n "$xy" ] || return 1
+  "${A[@]}" shell input tap $xy; log "tapped '$2' ($1) at $xy"
+}
+android_focus() { "${A[@]}" shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -oE '[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+'; }
+# Type stdin into the focused field. The text goes through adb shell's stdin, so it is not on the adb command
+# line or in adbd's logcat line (use for passwords).
+android_input_text() {
+  python3 -I -c 'import sys
+v = sys.stdin.read().rstrip("\n").replace(" ", "%s").replace("\x27", "\x27\\\x27\x27")
+print("input text \x27" + v + "\x27"); print("exit")' | "${A[@]}" shell >/dev/null
+}
+# Dismiss Android's one-time "Viewing full screen" hint; it takes focus from the app and pauses Unity.
+android_dismiss_system_hints() {
+  for _ in 1 2 3; do sleep 3; android_tap_in com.android.systemui '^Got it$' && return 0; done; return 0
 }
 
 # Install the test APK, handling the failure modes seen in practice.
@@ -207,6 +225,7 @@ android_launch() { # android_launch [fbtest_mode]
   "${A[@]}" logcat -c
   if [ -n "${1:-}" ]; then "${A[@]}" shell am start -n "$FBTEST_ANDROID_PACKAGE/com.unity3d.player.UnityPlayerActivity" --es fbtest_mode "$1" >/dev/null
   else "${A[@]}" shell am start -n "$FBTEST_ANDROID_PACKAGE/com.unity3d.player.UnityPlayerActivity" >/dev/null; fi
+  android_dismiss_system_hints
 }
 android_wait_log() { for _ in $(seq 1 "${2:-60}"); do "${A[@]}" logcat -d | grep -qE "$1" && return 0; sleep 1; done; return 1; }
 android_dump() { "${A[@]}" logcat -d > "$LOGS/$1.logcat"; redact "$LOGS/$1.logcat"; echo "$LOGS/$1.logcat"; }

@@ -30,3 +30,4 @@ if [ "$WHICH" != "android" ]; then
   step 24_ios_applinks.sh
 fi
 bash "$D/90_report.sh"
+[ "$FBTEST_KEEP_DEVICES" = 1 ] || bash "$D/99_stop_devices.sh" "$WHICH"

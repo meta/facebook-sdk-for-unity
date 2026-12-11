@@ -1,5 +1,5 @@
 #!/bin/bash
-# Save the Facebook test user used for iOS login automation.
+# Save the Facebook test user used for login automation (iOS and Android).
 # Usage:
 #   bash set_test_user.sh <email>                      # interactive: prompts for the password (hidden)
 #   printf '%s' "$PW" | bash set_test_user.sh <email>  # non-interactive: password on stdin

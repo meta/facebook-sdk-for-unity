@@ -3,7 +3,7 @@
 **Zero inputs are required.** With no config, the suite tests the newest `~/Downloads/FacebookSDK*.unitypackage`
 against the shared **"IOS SDK Hackbook" app (`421415891237674`)** and auto-detects the machine (Unity, Xcode, AVD,
 emulator, simulator, proxy). Anyone can run it without their own Facebook app. Events, logins, and app settings all
-go to Hackbook unless overridden (see §1). iOS login automation is the only area that needs user-supplied data:
+go to Hackbook unless overridden (see §1). Login automation (iOS and Android) is the only area that needs user-supplied data:
 a test user of the app. The agent asks for one and saves it with `scripts/set_test_user.sh`; without it, only that check is skipped.
 
 Overrides go in env vars or `~/.config/fb-unity-sdk-test/config.env` (`chmod 600`; template: `config.env.example`).
@@ -40,7 +40,8 @@ The Hackbook client token is not a secret: client tokens ship in every app binar
 - Full Xcode (not just CLT): newest `/Applications/Xcode*.app` (Meta installs are named `Xcode_<ver>_…_fb.app` and `xcode-select` may still point at CLT). Override: `FBTEST_XCODE`.
 - Android SDK at `~/Library/Android/sdk` (`FBTEST_ANDROID_SDK`) with platform-tools + emulator, and at least one AVD using a
   **Google Play** system image — the first such AVD is used (`FBTEST_AVD`). The first running emulator is used, else `emulator-5554` (`FBTEST_ADB_SERIAL`).
-- An iOS simulator runtime. `03_start_devices.sh` creates `FBSDKUnityTest-<type>` with the newest plain "iPhone N" type an installed runtime supports, on the newest such runtime (`FBTEST_IOS_DEVICE_TYPE`, `FBTEST_IOS_RUNTIME`).
+  `03_start_devices.sh` boots it with `FBTEST_EMULATOR_CORES` (4) and `FBTEST_EMULATOR_MEMORY_MB` (4096); `run_all.sh` shuts down what it booted unless `FBTEST_KEEP_DEVICES=1`.
+- An iOS simulator runtime. `03_start_devices.sh` creates (or reuses) `FBSDKUnityTest-<type>` with the newest plain "iPhone N" type an installed runtime supports, on the newest such runtime (`FBTEST_IOS_DEVICE_TYPE`, `FBTEST_IOS_RUNTIME`).
 - Network proxy: parsed from `HTTPS_PROXY` (`FBTEST_PROXY_HOST`/`_PORT`) and applied to Gradle and the emulator, which ignore `HTTPS_PROXY`.
 - JDK 17 for the GPBL bridge build: the Unity-bundled OpenJDK.
 - Only with `FBTEST_UNITYPACKAGE=repo`: Unity `2021.3.33f1` (the version CI builds packages with; `FBTEST_PACKAGE_UNITY_VERSION`), Mono with `msbuild` and `nuget`, JDK 11 (the Android wrapper's Gradle 7.5), and network access to GitHub for the External Dependency Manager.
@@ -58,4 +59,5 @@ Nothing is needed to *start*. Before the steps that touch the user's devices or 
 1. **Confirm the package**: show the path and date that preflight picked (it may be an older download). For a diff or local change, build from the checkout instead (`FBTEST_UNITYPACKAGE=repo`).
 2. **Uninstall permission** (`FBTEST_ALLOW_UNINSTALL=1`): only needed if preflight reports an existing `FBTEST_ANDROID_PACKAGE` signed with another key.
 3. **Play test purchases** (`FBTEST_ALLOW_PLAY_TEST_PURCHASE=1`): test card, no charge, on the emulator's Google account. Without it, the purchase sheet is verified but not confirmed.
-4. **iOS login** (if no test user is configured): ask for a Facebook test user email + password of the app under test, then save it with `scripts/set_test_user.sh`; or skip that check. Never accept a personal Facebook password.
+4. **Login** (if no test user is configured): ask for a Facebook test user email + password of the app under test, then save it with `scripts/set_test_user.sh`; or skip that check. Used for iOS and Android login. Never accept a personal Facebook password.
+5. **Existing Facebook session on the emulator** (only if the Android login step reports one): clear Chrome's data on the emulator (`adb shell pm clear com.android.chrome`) or allow it with `FBTEST_ALLOW_EXISTING_FB_SESSION=1`. It isn't necessarily the test user.

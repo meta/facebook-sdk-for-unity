@@ -60,13 +60,17 @@ else bad "GPBL bridge source" "not found: run the skill from xplat/unity-sdk or 
 
 echo "== devices"
 if "${A[@]}" get-state >/dev/null 2>&1; then
-  ok "emulator $FBTEST_ADB_SERIAL" "running"
+  c=$("${A[@]}" shell nproc 2>/dev/null | tr -d '\r')
+  [ "${c:-1}" -ge 2 ] && ok "emulator $FBTEST_ADB_SERIAL" "running ($c cores)" \
+    || soft "emulator $FBTEST_ADB_SERIAL" "running with ${c:-1} core: Chrome/system ANRs likely; stop it (adb emu kill) so 03_start_devices.sh boots it with $FBTEST_EMULATOR_CORES cores"
   n=$("${A[@]}" shell dumpsys account 2>/dev/null | grep -oE 'Account \{name=[^,]+, type=com.google\}' | sort -u | wc -l | tr -d ' ')
   [ "${n:-0}" -gt 0 ] && ok "Google account on emulator" "$n signed in (must be a license tester for purchases)" || soft "Google account on emulator" "none signed in -> Play Billing unavailable"
   if "${A[@]}" shell pm list packages 2>/dev/null | grep -qx "package:$FBTEST_ANDROID_PACKAGE"; then
     soft "existing $FBTEST_ANDROID_PACKAGE" "installed; if signed with another key it must be uninstalled (FBTEST_ALLOW_UNINSTALL=1)"
   fi
 else soft "emulator" "not running (scripts/03_start_devices.sh boots it)"; fi
+booted=$(xcrun simctl list devices booted 2>/dev/null | grep -c FBSDKUnityTest)
+[ "${booted:-0}" -le 1 ] || soft "booted test simulators" "$booted are running (leftovers use CPU): scripts/99_stop_devices.sh ios"
 [ -n "$(sim_udid)" ] && ok "iOS simulator" "$(sim_udid)" || ok "iOS simulator" "not created yet (03_start_devices.sh creates ${FBTEST_IOS_DEVICE_TYPE:-the newest iPhone N} on the newest supporting runtime)"
 
 echo

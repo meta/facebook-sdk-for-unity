@@ -37,7 +37,7 @@ the package from this checkout (uncommitted changes included) with `build_unityp
 1. Run `bash scripts/00_preflight.sh` and fix every `MISS`.
 2. Show the user the package path and date preflight picked, and say which app the run uses (Hackbook unless overridden).
 3. **Ask for a test user if none is configured** (preflight shows `WARN test user`), together with the questions below.
-   Ask for a Facebook *test user* email + password of the app under test, or permission to skip iOS login.
+   Ask for a Facebook *test user* email + password of the app under test, or permission to skip login (iOS and Android).
    Save the answer with `printf '%s' "<password>" | bash scripts/set_test_user.sh <email>`. It writes a chmod-600
    password file and the config entries, and persists for future runs.
    The user can also run `! bash <skill dir>/scripts/set_test_user.sh <email>` to type the password hidden.
@@ -45,6 +45,8 @@ the package from this checkout (uncommitted changes included) with `build_unityp
 4. Also ask, only when it applies:
    - Play **test** purchase (test card, no charge) → `FBTEST_ALLOW_PLAY_TEST_PURCHASE=1`.
    - Only if preflight reports an existing app in the package slot: uninstall it → `FBTEST_ALLOW_UNINSTALL=1`.
+   - Only if the Android login step reports a Facebook session already in the emulator's Chrome (it never uses one by itself):
+     clear it (`adb shell pm clear com.android.chrome`, emulator only) or use it anyway → `FBTEST_ALLOW_EXISTING_FB_SESSION=1`.
    - Testing another app: set `FB_APP_ID` **and** `FB_CLIENT_TOKEN` (and use that app's test user).
 
 ## 1. Run
@@ -62,10 +64,10 @@ Or step by step (each script appends to `results/<name>.result`; logs in `$FBTES
 | `01_setup_project.sh` | Create project, add uGUI + legacy input, import package, install harness, Configure, EDM resolve |
 | `02_build_iap_bridge.sh` | Build `IAPUnity-release.aar` from the repo's `UnitySDK/IAP-android-wrapper` (or `FBTEST_IAP_BRIDGE_SRC`), JDK 17 → `Assets/Plugins/Android` |
 | `build_unitypackage.sh` | Build the package from this checkout like CI (configure, NuGet + DLLs, patched EDM, Android wrapper, export) in `$FBTEST_WORKDIR/package`; used when `FBTEST_UNITYPACKAGE=repo` |
-| `set_test_user.sh <email>` | Save the iOS-login test user (password from stdin or a hidden prompt) to `~/.config/fb-unity-sdk-test` |
-| `03_start_devices.sh [android\|ios]` | Boot emulator (+proxy), create/boot dedicated simulator |
+| `set_test_user.sh <email>` | Save the login test user, used on iOS and Android (password from stdin or a hidden prompt), to `~/.config/fb-unity-sdk-test` |
+| `03_start_devices.sh [android\|ios]` | Boot emulator with `FBTEST_EMULATOR_CORES`/`_MEMORY_MB` (+proxy); boot the `FBSDKUnityTest-*` simulator (created once, then reused) |
 | `10_android_build.sh` | IL2CPP arm64 APK; checks manifest (App ID, app-link scheme, Billing, bridge in dex) |
-| `11_android_core_login.sh` | Init, events + `/activities` upload, LogPurchase, login via Custom Tab, `/me` |
+| `11_android_core_login.sh` | Init, events + `/activities` upload, LogPurchase, test-user login via Custom Tab (taps/types only in Chrome on facebook.com), `/me` |
 | `12_android_iap.sh` | Bridge init, billing connection, product query, consumable test purchase, auto-logging |
 | `13_android_applinks.sh` | No link / cold+warm plain URL / cold+warm App Links protocol (helper sender app) / deferred API |
 | `20_ios_build.sh` | Unity iOS export + `xcodebuild build-for-testing` (simulator) |
@@ -74,6 +76,7 @@ Or step by step (each script appends to `results/<name>.result`; logs in `$FBTES
 | `23_ios_iap.sh` | XCTest + SKTestSession with the package's `.storekit`: 3 purchases via SK2 bridge, auto-logging |
 | `24_ios_applinks.sh` | No link + XCUITest cold/warm plain and `al_applink_data` URLs |
 | `90_report.sh` | `results/REPORT.md` (area table, failures/warnings tagged against `references/known_issues.md`) |
+| `99_stop_devices.sh [android\|ios]` | Shut down the test simulator(s) and an emulator `03` booted; `run_all.sh` runs it unless `FBTEST_KEEP_DEVICES=1` |
 
 Typical durations: setup ~5 min, each Unity build 2–5 min, Android tests ~5 min, iOS tests ~8 min.
 
@@ -108,6 +111,16 @@ new — investigate before reporting. Confirm root causes from source when possi
   which Unity ignores, so it opens the last-used project (possibly a skill test project). `build_unitypackage.sh` avoids it.
 - **Provider clash**: another installed app on the same App ID owns `FacebookContentProvider<appId>` → `INSTALL_FAILED_CONFLICTING_PROVIDER`; harness strips the provider.
 - **Signature mismatch** with an older build of the same package → must uninstall (ask first).
+- **Emulator CPU**: an AVD created with 1 core (`hw.cpu.ncore = 1`) can't run Android 15+ with Play services: system apps ANR and
+  Chrome hangs on the FB login page. `03` boots it with `-cores 4 -memory 4096`; preflight warns if a running one has 1 core.
+  A killed emulator can leave stale `*.lock` files in the AVD dir ("Running multiple emulators with the same AVD"); `03` removes them when no emulator runs.
+- **Android login**: Chrome shows the FB form fields as unlabeled `EditText`s and the page can take minutes to load through the proxy.
+  An existing session in the emulator's Chrome may not be the test user (it was a personal account once): the step stops instead of using it,
+  unless it is the test user's own (its first name is saved to `~/.config/fb-unity-sdk-test/test_user_name` after a verified login).
+  The form fields: tap each one (Tab doesn't reach the password), close the keyboard, then tap "Log in" (Enter doesn't submit).
+  Fresh Chrome shows first-run screens ("Use without an account") and a fresh device Android's "Viewing full screen" hint, which pauses Unity; both are dismissed.
+  Taps are scoped to one package (Chrome, Play Store, System UI) so labels like "Phone" on the launcher can't be hit.
+- **Leftover simulators**: each booted simulator keeps using CPU; earlier versions left one per run running. `99_stop_devices.sh` shuts them down.
 - **SwiftPM in a sandbox**: `sandbox-exec: Operation not permitted` → `-IDEPackageSupportDisableManifestSandbox=YES -IDEPackageSupportDisablePluginExecutionSandbox=YES`.
 - **Simulator arch**: Unity defaults the simulator SDK to x86_64 → harness sets `simulatorSdkArchitecture = ARM64`.
 - **Simulator device type**: newest runtimes may not support e.g. "iPhone 17" (only odd types like "iPhone Duo", which screenshot black). The auto-pick takes the newest plain "iPhone N" and then the newest runtime that supports it.

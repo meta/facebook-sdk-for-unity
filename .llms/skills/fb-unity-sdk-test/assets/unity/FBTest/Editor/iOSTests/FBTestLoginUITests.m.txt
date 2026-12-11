@@ -152,7 +152,12 @@
     if (b) {
       [self shot:[NSString stringWithFormat:@"interstitial_%d", n]];
       [self log:[NSString stringWithFormat:@"tapping web button '%@'", b.label]];
-      [b tap]; n++;
+      // Tap the position, not the element: after the first tap the page navigates away, and an element that is
+      // gone by the time XCTest resolves it again fails the test ("No matches found").
+      CGRect f = b.frame;
+      [[[self.web coordinateWithNormalizedOffset:CGVectorMake(0, 0)]
+        coordinateWithOffset:CGVectorMake(f.origin.x + f.size.width / 2, f.origin.y + f.size.height / 2)] tap];
+      n++;
     } else if (n == 0 && end.timeIntervalSinceNow < 60) {
       [self shot:@"stuck"];
       [self log:[NSString stringWithFormat:@"no actionable button; web tree:\n%@", self.web.webViews.firstMatch.debugDescription]];
