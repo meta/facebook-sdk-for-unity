@@ -35,6 +35,7 @@
   <ItemGroup>
     <Compile Include="CodelessCrawlerTests.cs" />
     <Compile Include="CodelessIAPAutoLogTests.cs" />
+    <Compile Include="MethodArgumentsTest.cs" />
     <Compile Include="FacebookTestClass.cs" />
     <Compile Include="ProductImprovement.cs" />
     <Compile Include="BuildPostProcess\PlayModeBuildTargetTest.cs" />

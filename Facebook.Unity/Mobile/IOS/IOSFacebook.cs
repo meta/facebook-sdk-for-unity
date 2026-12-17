@@ -538,7 +538,8 @@ namespace Facebook.Unity.Mobile.IOS
                 foreach (KeyValuePair<string, object> kvp in dict)
                 {
                     res.Keys[res.NumEntries] = kvp.Key;
-                    res.Values[res.NumEntries] = kvp.Value.ToString();
+                    // The native side skips null values.
+                    res.Values[res.NumEntries] = kvp.Value == null ? null : kvp.Value.ToString();
                     res.NumEntries++;
                 }
             }

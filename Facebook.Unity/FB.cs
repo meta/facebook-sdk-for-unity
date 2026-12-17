@@ -747,7 +747,7 @@ namespace Facebook.Unity
         /// <param name="currency">The 3-letter ISO currency code.</param>
         /// <param name="parameters">
         /// Any parameters needed to describe the event.
-        /// Elements included in this dictionary can't be null.
+        /// Entries with a null value are dropped on Android and iOS.
         /// </param>
         public static void LogPurchase(
             decimal logPurchase,
@@ -764,7 +764,7 @@ namespace Facebook.Unity
         /// <param name="currency">The 3-letter ISO currency code.</param>
         /// <param name="parameters">
         /// Any parameters needed to describe the event.
-        /// Elements included in this dictionary can't be null.
+        /// Entries with a null value are dropped on Android and iOS.
         /// </param>
         public static void LogPurchase(
             float logPurchase,

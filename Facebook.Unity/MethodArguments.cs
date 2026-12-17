@@ -108,6 +108,12 @@ namespace Facebook.Unity
             var newDict = new Dictionary<string, string>();
             foreach (KeyValuePair<string, object> kvp in dict)
             {
+                // Dropped, as the iOS SDK does.
+                if (kvp.Value == null)
+                {
+                    continue;
+                }
+
                 newDict[kvp.Key] = kvp.Value.ToString();
             }
 

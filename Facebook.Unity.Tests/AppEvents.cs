@@ -40,5 +40,37 @@ namespace Facebook.Unity.Tests
 
             Assert.AreEqual(1, this.Mock.GetMethodCallCount("LogAppEvent"));
         }
+
+        [Test]
+        public virtual void TestAppEventWithNullParameterValue()
+        {
+            var parameters = new Dictionary<string, object>()
+            {
+                { "key0", "value0" },
+                { "key1", null },
+            };
+
+            Assert.DoesNotThrow(() => FB.LogAppEvent("test_event", null, parameters));
+            Assert.AreEqual(1, this.Mock.GetMethodCallCount("LogAppEvent"));
+        }
+
+        [Test]
+        public virtual void TestPurchaseWithNullParameterValue()
+        {
+            var parameters = new Dictionary<string, object>()
+            {
+                { "key0", "value0" },
+                { "key1", null },
+            };
+
+            Assert.DoesNotThrow(() => FB.LogPurchase(1.99f, "USD", parameters));
+
+            // Each platform names the purchase call differently.
+            Assert.AreEqual(
+                1,
+                this.Mock.GetMethodCallCount("LogAppEvent") +
+                this.Mock.GetMethodCallCount("LogPurchaseAppEvent") +
+                this.Mock.GetMethodCallCount("LogPurchase"));
+        }
     }
 }
