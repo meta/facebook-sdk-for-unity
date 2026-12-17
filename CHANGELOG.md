@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added standard game event and parameter names for manually logged app events.
+
 ### Changed
 - The in-app purchase sample code that the IAP example scene uses now ships under
   `Assets/FacebookSDK/Examples/IAP` instead of the top-level `Assets/Scripts` and `Assets/IAPiOS`
