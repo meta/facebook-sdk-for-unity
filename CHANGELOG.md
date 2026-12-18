@@ -8,36 +8,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Added standard game event and parameter names for manually logged app events.
+- Standard game event and parameter names in `AppEventName` and `AppEventParameterName` for
+  manually logged app events. Native handling requires Facebook iOS and Android SDK 19.1.0.
+- `AppEventName.AdImpression`, `AppEventName.AdClick` and `AppEventParameterName.AdType`.
+- Android: R8/ProGuard keep rules for the Java classes the SDK calls through JNI, so minified
+  builds no longer crash with `NoSuchMethodError`.
+- `Samples/MinimalDemo`, a one-scene Unity 6 sample project (GitHub repository only).
 
 ### Changed
-- The in-app purchase sample code that the IAP example scene uses now ships under
-  `Assets/FacebookSDK/Examples/IAP` instead of the top-level `Assets/Scripts` and `Assets/IAPiOS`
-  folders, and `IAPWrapper` and `IAPAndroidImpl` are now in the `Facebook.Unity.Example` namespace,
-  so they no longer clash with classes of the same name. Projects upgraded from an earlier version
-  keep the files at their old location, because Unity keeps imported assets where they are; you
-  can move the two folders under `Assets/FacebookSDK/Examples/IAP` yourself. Code that calls
-  `IAPWrapper` directly needs `using Facebook.Unity.Example;`.
+- The IAP sample code now ships under `Assets/FacebookSDK/Examples/IAP`, and `IAPWrapper` and
+  `IAPAndroidImpl` are in the `Facebook.Unity.Example` namespace. Upgraded projects keep the old
+  folders; code that calls `IAPWrapper` needs `using Facebook.Unity.Example;`.
+- Editor: scene loads only scan the new scene for IAP buttons, and `FacebookImporter` skips assets
+  outside `Assets/FacebookSDK`.
 
 ### Deprecated
-- Player Finder (Friend Finder) has been discontinued. `FBGamingServices.OpenFriendFinderDialog`,
-  `FB.OpenFriendFinderDialog`, `FB.Mobile.OpenFriendFinderDialog`, `FB.GetFriendFinderInvitations`
-  and `FB.DeleteFriendFinderInvitation` no longer open a dialog or call the network; they invoke
-  the callback immediately with an empty result. These methods will be removed in a future release.
+- Player Finder (Friend Finder) is discontinued. Its methods return an empty result without opening
+  a dialog and will be removed in a future release.
+
+### Removed
+- The unused XUPorter `fixup.projmods` file.
 
 ### Fixed
-- iOS: Xcode builds no longer fail with errors such as "cannot find protocol declaration for
-  'SKPaymentTransactionObserver'" in `UnityFramework-Swift.h` when the game's own Swift code
-  uses types from a framework the SDK doesn't import (for example a class that conforms to a
-  StoreKit or GameKit protocol). The SDK's Objective-C++ sources no longer import that header.
-- iOS: projects without pod dependencies no longer attempt to install CocoaPods or
-  Ruby gems, or report misleading missing-pod link errors. The bundled EDM4U iOS
-  resolver is rebuilt as `1.2.188.1`; XML/programmatic pods and existing Podfiles
-  remain supported, without changing CocoaPods integration or auto-install preferences.
-- Android builds in Unity 6 no longer fail with "Cannot include plugin
-  'Assets/FacebookSDK/Plugins/Windows/x64/XInputInterface.dll' ... since plugin with the same name
-  and architecture was already added". The Windows-only `XInputInterface.dll` plugins are now
-  excluded from Android and iOS builds.
+- `FB.LogAppEvent` and `FB.LogPurchase` drop parameters with a `null` value instead of throwing.
+- Codeless IAP logging no longer throws on scene load with Unity IAP 5.
+- iOS: Xcode builds no longer fail with "cannot find protocol declaration for
+  'SKPaymentTransactionObserver'" (or similar) in `UnityFramework-Swift.h`.
+- iOS: the build post-process finds `Info.plist` in Unity's newer Swift project layout.
+- iOS: updating `Info.plist` no longer downloads the plist DTD or writes a byte order mark.
+- iOS: `FB.API` no longer throws for Limited Login users.
+- iOS: projects without pod dependencies no longer try to install CocoaPods (EDM4U iOS resolver
+  rebuilt as `1.2.188.1`).
+- Android: Unity 6 builds no longer fail with a duplicate `XInputInterface.dll` plugin.
+- Android: app link intent filters are `BROWSABLE`, so links open the app from a browser.
+- Android: builds no longer fail when the debug key hash can't be computed.
+- Android: no crash when the device reports no package signatures, or when
+  `FBUnityLoginActivity` is relaunched without a login type.
+- Android: the default manifest declares the `tools` namespace, fixing manifest merge errors.
+- Editor: removing an app ID or App Link scheme in Facebook Settings saves the settings and
+  regenerates the manifest.
+- Editor: entering Play Mode no longer throws on build targets the SDK doesn't list.
+- Windows: `Facebook.Unity.Windows` is kept when managed code stripping is on, and the key hash no
+  longer fails with `Win32Exception` when another `cmd` is on `PATH`.
+- WebGL: development builds succeed, and login no longer logs a warning for declined permissions.
 
 ## [19.0.1]
 
