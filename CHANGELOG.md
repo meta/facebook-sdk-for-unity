@@ -19,17 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The IAP sample code now ships under `Assets/FacebookSDK/Examples/IAP`, and `IAPWrapper` and
   `IAPAndroidImpl` are in the `Facebook.Unity.Example` namespace. Upgraded projects keep the old
   folders; code that calls `IAPWrapper` needs `using Facebook.Unity.Example;`.
-- Editor: scene loads only scan the new scene for IAP buttons, and `FacebookImporter` skips assets
-  outside `Assets/FacebookSDK`.
-
-### Deprecated
 - Player Finder (Friend Finder) is discontinued. Its methods return an empty result without opening
   a dialog and will be removed in a future release.
-
-### Removed
-- The unused XUPorter `fixup.projmods` file.
-
-### Fixed
+- Editor: scene loads only scan the new scene for IAP buttons, and `FacebookImporter` skips assets
+  outside `Assets/FacebookSDK`.
+- Removed the unused XUPorter `fixup.projmods` file.
 - `FB.LogAppEvent` and `FB.LogPurchase` drop parameters with a `null` value instead of throwing.
 - Codeless IAP logging no longer throws on scene load with Unity IAP 5.
 - iOS: Xcode builds no longer fail with "cannot find protocol declaration for
