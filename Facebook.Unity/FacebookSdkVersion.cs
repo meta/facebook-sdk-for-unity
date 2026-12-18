@@ -33,7 +33,7 @@ namespace Facebook.Unity
         {
             get
             {
-                return "19.0.1";
+                return "19.1.0";
             }
         }
     }
