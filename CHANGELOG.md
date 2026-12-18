@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Samples/MinimalDemo`, a one-scene Unity 6 sample project (GitHub repository only).
 
 ### Changed
+- Bumped the minimum Facebook iOS SDK and Facebook Android SDK versions to 19.1.0. iOS projects
+  exported with **Append** keep their existing package reference until re-exported with **Replace**.
 - The IAP sample code now ships under `Assets/FacebookSDK/Examples/IAP`, and `IAPWrapper` and
   `IAPAndroidImpl` are in the `Facebook.Unity.Example` namespace. Upgraded projects keep the old
   folders; code that calls `IAPWrapper` needs `using Facebook.Unity.Example;`.

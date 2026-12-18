@@ -42,8 +42,8 @@ namespace Facebook.Unity.PostProcess
         // The Facebook iOS SDK is added as a Swift package rather than through CocoaPods.
         private const string FacebookSDKPackageURL = "https://github.com/meta/facebook-ios-sdk";
 
-        // Up to the next major version: any 19.x release, the range the CocoaPods dependency allowed.
-        private const string FacebookSDKMinimumVersion = "19.0.0";
+        // Up to the next major version. 19.1.0 is the first release that handles the game standard events.
+        private const string FacebookSDKMinimumVersion = "19.1.0";
 
         // The plugin imports FBSDKCoreKit, FBSDKLoginKit, FBSDKShareKit and FBSDKGamingServicesKit.
         // FacebookCore brings in FacebookBasics and FacebookAEM.
