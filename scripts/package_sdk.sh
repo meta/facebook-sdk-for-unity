@@ -22,7 +22,9 @@
 
 . "$(dirname "$0")/common.sh"
 
+check_unity_plugin_metas
+
 "$UNITY_PATH" -batchmode -nographics -projectPath "$UNITY_PACKAGE_ROOT" -executeMethod FacebookConsoleEndpoint.ExportPackage -quit \
-|| die "Failed to export package. Make sure the Facebook.Unity project is not open in Unity"
+|| die "Failed to export package. Check the Unity output above: compile errors usually mean scripts/setup.sh has not been run. Also make sure UnitySDK is not open in Unity."
 
 info "Unity Package exported to $PROJECT_ROOT/out/facebook-unity-sdk-$SDK_VERSION.unitypackage"

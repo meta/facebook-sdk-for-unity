@@ -95,6 +95,46 @@ info() {
   echo "${CYAN}$* ${NC}" >&2
 }
 
+# Unity deletes a .meta file whose asset is missing as soon as it opens a project, and gives the
+# asset a new GUID when it comes back. The SDK files in Assets/FacebookSDK/Plugins are build
+# outputs with checked-in .meta files, and projects reference them by GUID (FacebookSettings.asset
+# references Facebook.Unity.Settings.dll), so call this before every Unity launch on UnitySDK.
+check_unity_plugin_metas() {
+  vcs_diff=""
+  vcs_deleted=""
+
+  missing=$(find "$UNITY_PACKAGE_PLUGIN" -name '*.meta' | while IFS= read -r meta; do
+    asset="${meta%.meta}"
+    [ -e "$asset" ] && continue
+    if grep -q '^folderAsset: yes' "$meta"; then
+      mkdir -p "$asset"
+    else
+      echo "  ${asset#"$PROJECT_ROOT"/}"
+    fi
+  done)
+  if [ -n "$missing" ]; then
+    die "These SDK files are missing, but their .meta files are checked in:
+$missing
+Opening UnitySDK now would make Unity delete those .meta files and give the files new GUIDs, which breaks FacebookSettings.asset in projects that upgrade. Run scripts/setup.sh first."
+  fi
+
+  if command -v sl >/dev/null 2>&1 && sl root --cwd "$PROJECT_ROOT" >/dev/null 2>&1; then
+    vcs_diff=$(sl diff --git "$UNITY_PACKAGE_PLUGIN" 2>/dev/null)
+    vcs_deleted=$(sl status -dn "$UNITY_PACKAGE_PLUGIN" 2>/dev/null)
+  elif command -v git >/dev/null 2>&1 && git -C "$PROJECT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    vcs_diff=$(git -C "$PROJECT_ROOT" diff HEAD -- "$UNITY_PACKAGE_PLUGIN" 2>/dev/null)
+  fi
+  changed=$({
+    printf '%s\n' "$vcs_diff" | awk '/^diff --git /{f=$3} /^-guid:/{print f}'
+    printf '%s\n' "$vcs_deleted"
+  } | grep '\.meta$' | sed 's|^.*UnitySDK/|  UnitySDK/|' | sort -u)
+  if [ -n "$changed" ]; then
+    die "These checked-in .meta files lost their original GUID, which happens when UnitySDK is opened while the SDK files are missing:
+$changed
+Restore them with sl revert (or git checkout) before running Unity on UnitySDK."
+  fi
+}
+
 downloadUnityJarResolverFromGithub() {
   UNITY_JAR_RESOLVER_PACKAGE="$UNITY_JAR_RESOLVER_PACKAGE_NAME.unitypackage"
 
@@ -110,6 +150,7 @@ downloadUnityJarResolverFromGithub() {
 
   UNITY_PACKAGE_PATH="$PROJECT_ROOT/$UNITY_JAR_RESOLVER_PACKAGE"
 
+  check_unity_plugin_metas
   "$UNITY_PATH" -quit -batchmode -logFile -nographics -projectPath="$PROJECT_ROOT/UnitySDK" \
    -importPackage "$UNITY_PACKAGE_PATH" || die "Failed to import $UNITY_PACKAGE_PATH"
   info "Cleaning up..."
