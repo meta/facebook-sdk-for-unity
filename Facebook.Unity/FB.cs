@@ -311,6 +311,7 @@ namespace Facebook.Unity
             if (!isInitCalled)
             {
                 isInitCalled = true;
+                FB.LogSettingsFormatWarnings(appId, FB.ClientToken);
 
                 if (Constants.IsEditor)
                 {
@@ -792,6 +793,21 @@ namespace Facebook.Unity
             else
             {
                 FacebookLogger.Info(string.Format("Using Facebook Unity SDK v{0}", FacebookSdkVersion.Build));
+            }
+        }
+
+        internal static void LogSettingsFormatWarnings(string appId, string clientToken)
+        {
+            string appIdWarning = FacebookSettings.GetAppIdFormatWarning(appId);
+            if (appIdWarning != null)
+            {
+                FacebookLogger.Warn(appIdWarning);
+            }
+
+            string clientTokenWarning = FacebookSettings.GetClientTokenFormatWarning(clientToken);
+            if (clientTokenWarning != null)
+            {
+                FacebookLogger.Warn(clientTokenWarning);
             }
         }
 

@@ -65,6 +65,18 @@ namespace Facebook.Unity.Editor
                 Debug.LogWarning("You didn't specify a Facebook app ID.  Please add one using the Facebook menu in the main Unity editor.");
             }
 
+            string appIdWarning = FacebookSettings.GetAppIdFormatWarning(FacebookSettings.AppId);
+            if (appIdWarning != null)
+            {
+                Debug.LogWarning(appIdWarning);
+            }
+
+            string clientTokenWarning = FacebookSettings.GetClientTokenFormatWarning(FacebookSettings.ClientToken);
+            if (clientTokenWarning != null)
+            {
+                Debug.LogWarning(clientTokenWarning);
+            }
+
             // iOS is handled by Assets/Editor/FBXcodePostProcess.cs, which ships as source.
             if (target == BuildTarget.Android)
             {

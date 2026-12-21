@@ -52,6 +52,7 @@
     <Compile Include="ShareLink.cs" />
     <Compile Include="AppEvents.cs" />
     <Compile Include="AppEventNamesTest.cs" />
+    <Compile Include="SettingsFormatWarningTest.cs" />
     <Compile Include="Canvas\CanvasTestAttribute.cs" />
     <Compile Include="UserAgent.cs" />
     <Compile Include="Canvas\AppEvents.cs" />

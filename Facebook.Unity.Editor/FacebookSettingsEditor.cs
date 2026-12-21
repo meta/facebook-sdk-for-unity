@@ -164,6 +164,14 @@ namespace Facebook.Unity.Editor
             EditorUtility.SetDirty((FacebookSettings)target);
         }
 
+        private static void FormatWarningGUI(string warning)
+        {
+            if (warning != null)
+            {
+                EditorGUILayout.HelpBox(warning, MessageType.Warning);
+            }
+        }
+
         private void AppIdGUI()
         {
             EditorGUILayout.LabelField("Add the Facebook App Id(s) associated with this game");
@@ -188,11 +196,13 @@ namespace Facebook.Unity.Editor
                 EditorGUILayout.LabelField(this.appIdLabel);
                 FacebookSettings.AppIds[i] = EditorGUILayout.TextField(FacebookSettings.AppIds[i]);
                 EditorGUILayout.EndHorizontal();
+                FormatWarningGUI(FacebookSettings.GetAppIdFormatWarning(FacebookSettings.AppIds[i]));
 
                 EditorGUILayout.BeginHorizontal();
                 EditorGUILayout.LabelField(this.clientTokenLabel);
                 FacebookSettings.ClientTokens[i] = EditorGUILayout.TextField(FacebookSettings.ClientTokens[i]);
                 EditorGUILayout.EndHorizontal();
+                FormatWarningGUI(FacebookSettings.GetClientTokenFormatWarning(FacebookSettings.ClientTokens[i]));
 
                 if (GUI.changed)
                 {

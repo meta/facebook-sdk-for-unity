@@ -263,6 +263,77 @@ namespace Facebook.Unity.Settings
         }
 
         /// <summary>
+        /// Checks that an app ID looks like a Facebook app ID. This only checks the format, so it can't
+        /// tell whether the ID belongs to your app.
+        /// </summary>
+        /// <param name="appId">The app ID to check.</param>
+        /// <returns>A message describing the problem, or null if the app ID is empty or looks valid.</returns>
+        public static string GetAppIdFormatWarning(string appId)
+        {
+            if (string.IsNullOrEmpty(appId) || IsAllDigits(appId))
+            {
+                return null;
+            }
+
+            return string.Format(
+                "Facebook App ID \"{0}\" should contain only digits. Copy the App ID, not the app name, from the App Dashboard, and check for spaces.",
+                appId);
+        }
+
+        /// <summary>
+        /// Checks a client token for common mistakes, such as a pasted app ID or access token. This only
+        /// checks the format, so it can't tell whether the token belongs to your app.
+        /// </summary>
+        /// <param name="clientToken">The client token to check.</param>
+        /// <returns>A message describing the problem, or null if the token is empty or looks valid.</returns>
+        public static string GetClientTokenFormatWarning(string clientToken)
+        {
+            if (string.IsNullOrEmpty(clientToken))
+            {
+                return null;
+            }
+
+            const string Location = "Copy the Client Token from Settings > Advanced in the App Dashboard.";
+            if (clientToken.IndexOf('|') >= 0)
+            {
+                return "Facebook Client Token looks like an access token (it contains '|'). " + Location;
+            }
+
+            foreach (char c in clientToken)
+            {
+                if (!IsAsciiLetterOrDigit(c))
+                {
+                    return "Facebook Client Token should contain only letters and digits. Check for spaces. " + Location;
+                }
+            }
+
+            if (IsAllDigits(clientToken))
+            {
+                return "Facebook Client Token contains only digits, so it may be the App ID. " + Location;
+            }
+
+            return null;
+        }
+
+        private static bool IsAllDigits(string value)
+        {
+            foreach (char c in value)
+            {
+                if (c < '0' || c > '9')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool IsAsciiLetterOrDigit(char c)
+        {
+            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether this <see cref="Facebook.Unity.FacebookSettings"/> is cookie.
         /// </summary>
         /// <value><c>true</c> if cookie; otherwise, <c>false</c>.</value>
