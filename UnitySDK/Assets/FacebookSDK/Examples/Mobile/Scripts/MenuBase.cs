@@ -42,6 +42,9 @@ namespace Facebook.Unity.Example
 
         protected void HandleResult(IResult result)
         {
+#if UNITY_SDK_RUNTIME_TESTS
+            ConsoleBase.InitObservation.UnexpectedResult();
+#else
             if (result == null)
             {
                 this.LastResponse = "Null Response\n";
@@ -73,10 +76,14 @@ namespace Facebook.Unity.Example
             }
 
             LogView.AddLog(result.ToString());
+#endif
         }
 
         protected void HandleLimitedLoginResult(IResult result)
         {
+#if UNITY_SDK_RUNTIME_TESTS
+            ConsoleBase.InitObservation.UnexpectedResult();
+#else
             if (result == null)
             {
                 this.LastResponse = "Null Response\n";
@@ -132,10 +139,17 @@ namespace Facebook.Unity.Example
             resultSummary += "gender: " + profile.Gender + "\n";
 
             LogView.AddLog(resultSummary);
+#endif
         }
 
         protected void OnGUI()
         {
+#if UNITY_SDK_RUNTIME_TESTS
+            if (!(this is MainMenu))
+            {
+                return;
+            }
+#endif
             if (this.IsHorizontalLayout())
             {
                 GUILayout.BeginHorizontal();
@@ -191,7 +205,12 @@ namespace Facebook.Unity.Example
         private void AddStatus()
         {
             GUILayout.Space(5);
+#if UNITY_SDK_RUNTIME_TESTS
+            string visibleStatus = ConsoleBase.InitObservation.InitSucceeded ? "Init callback observed" : "First init only";
+            GUILayout.Box("Status: " + visibleStatus, this.TextStyle, GUILayout.MinWidth(ConsoleBase.MainWindowWidth));
+#else
             GUILayout.Box("Status: " + this.Status, this.TextStyle, GUILayout.MinWidth(ConsoleBase.MainWindowWidth));
+#endif
         }
 
         private void AddBackButton()
@@ -207,10 +226,12 @@ namespace Facebook.Unity.Example
 
         private void AddLogButton()
         {
+#if !UNITY_SDK_RUNTIME_TESTS
             if (this.Button("Log"))
             {
                 this.SwitchMenu(typeof(LogView));
             }
+#endif
         }
 
         private void AddDialogModeButtons()

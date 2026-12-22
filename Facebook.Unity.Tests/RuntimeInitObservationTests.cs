@@ -141,6 +141,17 @@ namespace Facebook.Unity.Tests
             StringAssert.Contains("\"event\":\"stale_callback\"", this.records[this.records.Count - 1]);
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void PreClickResetCannotStartAnotherSceneAttempt(bool initialized, bool loggedIn)
+        {
+            this.observation.Reset("MainMenu", initialized, loggedIn);
+            this.observation.Reset("MainMenu", false, false);
+            Assert.IsFalse(this.observation.IsReady);
+            Assert.AreEqual(0, this.observation.BeginInit(false, false));
+        }
+
         [Test]
         public void ResetInvalidatesCallbackAndDoesNotPermitSecondAttempt()
         {
@@ -204,6 +215,43 @@ namespace Facebook.Unity.Tests
             int attempt = this.observation.BeginInit(false, false);
             this.observation.UnexpectedResult();
             this.observation.CompleteInit(this.observation.Epoch, attempt, true, false);
+            Assert.IsFalse(this.observation.InitSucceeded);
+        }
+
+        [Test]
+        public void RecordBudgetFailsClosedAndBoundsCounters()
+        {
+            this.observation.Reset("MainMenu", false, false);
+            int epoch = this.observation.Epoch;
+            int attempt = this.observation.BeginInit(false, false);
+            for (int index = 0; index < RuntimeInitObservation.MaxRecords * 2; index++)
+            {
+                this.observation.ObserveVisibility(false);
+            }
+
+            Assert.AreEqual(RuntimeInitObservation.MaxRecords, this.records.Count);
+            StringAssert.Contains("\"event\":\"record_limit\"", this.records[this.records.Count - 1]);
+            this.observation.CompleteInit(epoch, attempt, true, false);
+            this.observation.Reset("MainMenu", false, false);
+            this.observation.Invalidate();
+            Assert.AreEqual(epoch, this.observation.Epoch);
+            Assert.AreEqual(RuntimeInitObservation.MaxRecords, this.records.Count);
+            Assert.IsFalse(this.observation.IsReady);
+            Assert.IsFalse(this.observation.InitSucceeded);
+        }
+
+        [Test]
+        public void ExhaustingRecordBudgetAtClickDoesNotAuthorizeInit()
+        {
+            this.observation.Reset("MainMenu", false, false);
+            for (int index = 0; index < RuntimeInitObservation.MaxRecords - 2; index++)
+            {
+                this.observation.ObserveVisibility(false);
+            }
+
+            Assert.AreEqual(0, this.observation.BeginInit(false, false));
+            Assert.AreEqual(RuntimeInitObservation.MaxRecords, this.records.Count);
+            Assert.IsFalse(this.observation.IsReady);
             Assert.IsFalse(this.observation.InitSucceeded);
         }
 

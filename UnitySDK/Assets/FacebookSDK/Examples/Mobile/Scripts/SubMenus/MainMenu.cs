@@ -52,12 +52,28 @@ namespace Facebook.Unity.Example
 
 
             bool enabled = GUI.enabled;
+#if UNITY_SDK_RUNTIME_TESTS
+            GUI.enabled = enabled && ConsoleBase.InitObservation.IsReady;
+#endif
             if (this.Button("FB.Init"))
             {
+#if UNITY_SDK_RUNTIME_TESTS
+                int attempt = ConsoleBase.InitObservation.BeginInit(FB.IsInitialized, FB.IsLoggedIn);
+                int epoch = ConsoleBase.InitObservation.Epoch;
+                if (attempt != 0)
+                {
+                    FB.Init(() => this.OnInitComplete(epoch, attempt), this.OnHideUnity);
+                }
+#else
                 FB.Init(this.OnInitComplete, this.OnHideUnity);
                 this.Status = "FB.Init() called with " + FB.AppId;
+#endif
             }
 
+#if UNITY_SDK_RUNTIME_TESTS
+            GUILayout.EndVertical();
+            GUI.enabled = enabled;
+#else
             if (this.Button("Enable Fast App Switch"))
             {
                 FB.Mobile.SetFastAppSwitchEnabled(true);
@@ -217,6 +233,7 @@ namespace Facebook.Unity.Example
             GUILayout.EndVertical();
 
             GUI.enabled = enabled;
+#endif
         }
 
         private void CallFBLogin(LoginTracking mode, HashSet<Scope> scope)
@@ -293,8 +310,15 @@ namespace Facebook.Unity.Example
             FB.LogOut();
         }
 
+#if UNITY_SDK_RUNTIME_TESTS
+        private void OnInitComplete(int epoch, int attempt)
+#else
         private void OnInitComplete()
+#endif
         {
+#if UNITY_SDK_RUNTIME_TESTS
+            ConsoleBase.InitObservation.CompleteInit(epoch, attempt, FB.IsInitialized, FB.IsLoggedIn);
+#else
             this.Status = "Success - Check log for details";
             this.LastResponse = "Success Response: OnInitComplete Called\n";
             string logMessage = string.Format(
@@ -306,13 +330,18 @@ namespace Facebook.Unity.Example
             {
                 LogView.AddLog(AccessToken.CurrentAccessToken.ToString());
             }
+#endif
         }
 
         private void OnHideUnity(bool isGameShown)
         {
+#if UNITY_SDK_RUNTIME_TESTS
+            ConsoleBase.InitObservation.ObserveVisibility(isGameShown);
+#else
             this.Status = "Success - Check log for details";
             this.LastResponse = string.Format("Success Response: OnHideUnity Called {0}\n", isGameShown);
             LogView.AddLog("Is game shown: " + isGameShown);
+#endif
         }
     }
 }

@@ -29,6 +29,10 @@ namespace Facebook.Unity.Example
     internal class ConsoleBase : MonoBehaviour
     {
         private const int DpiScalingFactor = 160;
+#if UNITY_SDK_RUNTIME_TESTS
+        protected static readonly RuntimeInitObservation InitObservation =
+            new RuntimeInitObservation(record => Debug.Log(record));
+#endif
         private static Stack<string> menuStack = new Stack<string>();
         private string status = "Ready";
         private string lastResponse = string.Empty;
@@ -215,7 +219,23 @@ namespace Facebook.Unity.Example
         {
             // Limit the framerate to 60 to keep device from burning through cpu
             Application.targetFrameRate = 60;
+#if UNITY_SDK_RUNTIME_TESTS
+            if (this is MainMenu)
+            {
+                ConsoleBase.InitObservation.Reset(SceneManager.GetActiveScene().name, FB.IsInitialized, FB.IsLoggedIn);
+            }
+#endif
         }
+
+#if UNITY_SDK_RUNTIME_TESTS
+        protected virtual void OnDestroy()
+        {
+            if (this is MainMenu)
+            {
+                ConsoleBase.InitObservation.Invalidate();
+            }
+        }
+#endif
 
         protected bool Button(string label)
         {

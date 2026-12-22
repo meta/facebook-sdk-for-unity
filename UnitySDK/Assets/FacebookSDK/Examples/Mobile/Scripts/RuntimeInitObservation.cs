@@ -26,6 +26,7 @@ namespace Facebook.Unity.Example
     internal sealed class RuntimeInitObservation
     {
         internal const string Prefix = "UNITY_SDK_INIT_V1 ";
+        internal const int MaxRecords = 512;
         private static readonly string boot = Guid.NewGuid().ToString("N");
         private readonly Action<string> emit;
         private InitState state;
@@ -56,17 +57,34 @@ namespace Facebook.Unity.Example
 
         internal int Epoch { get; private set; }
 
-        internal bool IsReady { get { return this.state == InitState.Ready; } }
+        internal bool IsReady
+        {
+            get
+            {
+                return this.state == InitState.Ready;
+            }
+        }
 
-        internal bool InitSucceeded { get { return this.state == InitState.Complete; } }
+        internal bool InitSucceeded
+        {
+            get
+            {
+                return this.state == InitState.Complete;
+            }
+        }
 
         internal void Reset(string sceneName, bool isInitialized, bool isLoggedIn)
         {
+            if (this.sequence >= MaxRecords)
+            {
+                return;
+            }
+
             this.Epoch++;
             this.scene = sceneName == "MainMenu" ? "MainMenu" : "other";
             this.initialized = isInitialized;
             this.loggedIn = isLoggedIn;
-            if (this.attempt != 0)
+            if (this.Epoch != 1 || this.state == InitState.Failed)
             {
                 this.Fail("scene_reset");
             }
@@ -99,15 +117,26 @@ namespace Facebook.Unity.Example
                 return 0;
             }
 
-            if (isLoggedIn || isInitialized)
+            if (isLoggedIn)
             {
-                this.Fail(isLoggedIn ? "authenticated" : "already_initialized");
+                this.Fail("authenticated");
+                return 0;
+            }
+
+            if (isInitialized)
+            {
+                this.Fail("already_initialized");
                 return 0;
             }
 
             this.attempt++;
             this.state = InitState.Pending;
             this.Emit("init_clicked");
+            if (this.state != InitState.Pending)
+            {
+                return 0;
+            }
+
             return this.attempt;
         }
 
@@ -127,9 +156,15 @@ namespace Facebook.Unity.Example
 
             this.initialized = isInitialized;
             this.loggedIn = isLoggedIn;
-            if (isLoggedIn || !isInitialized)
+            if (isLoggedIn)
             {
-                this.Fail(isLoggedIn ? "authenticated" : "init_not_initialized");
+                this.Fail("authenticated");
+                return;
+            }
+
+            if (!isInitialized)
+            {
+                this.Fail("init_not_initialized");
                 return;
             }
 
@@ -149,6 +184,11 @@ namespace Facebook.Unity.Example
 
         internal void Invalidate()
         {
+            if (this.sequence >= MaxRecords)
+            {
+                return;
+            }
+
             this.Epoch++;
             this.Fail("scene_unloaded");
         }
@@ -161,6 +201,18 @@ namespace Facebook.Unity.Example
 
         private void Emit(string eventName)
         {
+            if (this.sequence >= MaxRecords)
+            {
+                this.state = InitState.Failed;
+                return;
+            }
+
+            if (this.sequence == MaxRecords - 1)
+            {
+                this.state = InitState.Failed;
+                eventName = "record_limit";
+            }
+
             this.emit(string.Format(
                 CultureInfo.InvariantCulture,
                 Prefix + "{{\"v\":1,\"boot\":\"{0}\",\"seq\":{1},\"scene\":\"{2}\"," +
