@@ -96,6 +96,10 @@
     <Compile Include="Mobile\Android\AccessTokenRefresh.cs" />
     <Compile Include="TestUtilities.cs" />
     <Compile Include="Init.cs" />
+    <Compile Include="RuntimeInitObservationTests.cs" />
+    <Compile Include="..\UnitySDK\Assets\FacebookSDK\Examples\Mobile\Scripts\RuntimeInitObservation.cs">
+      <Link>RuntimeInitObservation.cs</Link>
+    </Compile>
     <Compile Include="Editor\MockEditor.cs" />
     <Compile Include="Editor\EditorTestAttribute.cs" />
     <Compile Include="Editor\Init.cs" />
