@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   App ID, an access token, or a value with spaces). They appear in the Facebook settings window,
   in the build log and from `FB.Init`. Only the format is checked.
 
+### Fixed
+- Android: the login callback runs (as cancelled) when the login screen is closed without a
+  result, for example when the player leaves it and reopens the game from its launcher icon.
+  Previously the callback never ran.
+
 ## [19.1.0]
 
 ### Added

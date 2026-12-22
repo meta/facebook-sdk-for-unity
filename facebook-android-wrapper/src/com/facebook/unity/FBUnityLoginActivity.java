@@ -30,6 +30,10 @@ public class FBUnityLoginActivity extends BaseActivity {
     public static final String LOGIN_PARAMS = "login_params";
     public static final String LOGIN_TYPE = "login_type";
 
+    private boolean mLoginStarted;
+    private boolean mResultSent;
+    private String mCallbackId;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,8 +60,30 @@ public class FBUnityLoginActivity extends BaseActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        // This activity can be destroyed before the login returns a result, e.g. when the user
+        // leaves the login screen and reopens the app from its launcher icon: Unity's singleTask
+        // activity then clears every activity above it, and onActivityResult never runs. Report a
+        // cancelled login so the Unity callback still runs.
+        if (mLoginStarted && !mResultSent && isFinishing() && !isChangingConfigurations()) {
+            onLoginResultSent();
+            FBLogin.sendLoginCancelOrErrorMessage(mCallbackId, null);
+        }
+        super.onDestroy();
+    }
+
     public CallbackManager getCallbackManager() {
         return mCallbackManager;
+    }
+
+    void onLoginStarted(String callbackId) {
+        mLoginStarted = true;
+        mCallbackId = callbackId;
+    }
+
+    void onLoginResultSent() {
+        mResultSent = true;
     }
 
     public enum LoginType {

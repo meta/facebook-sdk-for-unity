@@ -140,7 +140,7 @@ public class FBLogin {
         }
     }
 
-    private static void sendLoginCancelOrErrorMessage(String callbackID, String error) {
+    static void sendLoginCancelOrErrorMessage(String callbackID, String error) {
         UnityMessage unityMessage = new UnityMessage("OnLoginComplete");
         unityMessage.put("key_hash", FB.getKeyHash());
         if (callbackID != null && !callbackID.isEmpty()) {
@@ -226,11 +226,13 @@ public class FBLogin {
                 new FacebookCallback<LoginResult>() {
                     @Override
                     public void onSuccess(LoginResult loginResult) {
+                        activity.onLoginResultSent();
                         sendLoginSuccessMessage(loginResult.getAccessToken(), loginResult.getAuthenticationToken(), callbackID);
                     }
 
                     @Override
                     public void onCancel() {
+                        activity.onLoginResultSent();
                         unityMessage.putCancelled();
                         unityMessage.send();
                     }
@@ -238,9 +240,12 @@ public class FBLogin {
                     @Override
                     public void onError(FacebookException e) {
                         Log.w(FB.TAG, "Error occurred, ", e);
+                        activity.onLoginResultSent();
                         unityMessage.sendError(e.getMessage());
                     }
                 });
+        // From here on, the activity reports a cancelled login if it's destroyed without a result.
+        activity.onLoginStarted(callbackID);
 
         LoginManager loginManager;
         if (isDeviceAuthLogin) {
