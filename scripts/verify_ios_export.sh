@@ -61,14 +61,21 @@ fi
 # Read the app target out of the project rather than inferring it from the
 # .xcodeproj filename. Both project types name the app target "Unity-iPhone";
 # only the .xcodeproj file takes the Unity project name under Swift.
-EXPECTED_TARGET=$(python3 -c "
+if ! EXPECTED_TARGET=$(python3 -c "
 import re,sys
 s=open('$PBXPROJ',errors='ignore').read()
 names=[m.group(1).strip().strip('\"')
        for m in re.finditer(r'isa = PBXNativeTarget;.*?name = ([^;]+);', s, re.S)]
 app=[n for n in names if n not in ('UnityFramework','GameAssembly') and not n.endswith('Tests')]
 print(app[0] if app else '')
-" 2>/dev/null)
+" 2>/dev/null); then
+  echo "Could not parse the exported app target" >&2
+  exit 2
+fi
+if [ -z "$EXPECTED_TARGET" ]; then
+  echo "No exported app target found" >&2
+  exit 2
+fi
 
 echo
 echo "Export:       $EXPORT"
@@ -91,7 +98,7 @@ fi
 # Each product must reach UnityFramework, where the plugin compiles, and the
 # app target, or Xcode does not embed the SDK's dynamic frameworks in the app.
 for TARGET in UnityFramework "$EXPECTED_TARGET"; do
-  MISSING=$(python3 -c "
+  if ! MISSING=$(python3 -c "
 import re,sys
 s=open('$PBXPROJ',errors='ignore').read()
 def blocks(isa):
@@ -106,7 +113,10 @@ for g,b in blocks('PBXNativeTarget'):
         linked={products.get(d) for d in re.findall(r'[0-9A-Fa-f]{24,32}', deps.group(1))}
 need=['FacebookCore','FacebookLogin','FacebookShare','FacebookGamingServices']
 print(' '.join(p for p in need if p not in linked))
-" 2>/dev/null)
+" 2>/dev/null); then
+    bad "$TARGET dependency parser completed"
+    continue
+  fi
   if [ -z "$MISSING" ]; then
     ok "$TARGET uses FacebookCore, FacebookLogin, FacebookShare, FacebookGamingServices"
   else
