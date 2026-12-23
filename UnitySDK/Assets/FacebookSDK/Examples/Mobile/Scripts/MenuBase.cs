@@ -44,6 +44,11 @@ namespace Facebook.Unity.Example
         {
 #if UNITY_SDK_RUNTIME_TESTS
             ConsoleBase.InitObservation.UnexpectedResult();
+#elif UNITY_SDK_FULL_RUNTIME_TESTS
+            this.LastResponse = string.Empty;
+            this.LastResponseTexture = null;
+            this.Status = DescribeRuntimeTestResult(result);
+            Debug.Log("UNITY_SDK_SAMPLE_RUNTIME_V1 " + this.Status);
 #else
             if (result == null)
             {
@@ -83,6 +88,8 @@ namespace Facebook.Unity.Example
         {
 #if UNITY_SDK_RUNTIME_TESTS
             ConsoleBase.InitObservation.UnexpectedResult();
+#elif UNITY_SDK_FULL_RUNTIME_TESTS
+            this.HandleResult(result);
 #else
             if (result == null)
             {
@@ -141,6 +148,36 @@ namespace Facebook.Unity.Example
             LogView.AddLog(resultSummary);
 #endif
         }
+
+#if UNITY_SDK_FULL_RUNTIME_TESTS
+        private static string DescribeRuntimeTestResult(IResult result)
+        {
+            if (result == null || !string.IsNullOrEmpty(result.Error))
+            {
+                return "callback_error";
+            }
+
+            if (result is ILoginResult)
+            {
+                if (result.Cancelled && !FB.IsLoggedIn)
+                {
+                    return "login_cancelled_signed_out";
+                }
+                return !result.Cancelled && FB.IsLoggedIn ? "login_authenticated" : "login_unexpected_state";
+            }
+
+            if (result is IAppLinkResult appLink)
+            {
+                const string target = "https://example.com/unity-sdk-runtime";
+                string incoming = "fb" + FB.AppId + "://applink?target_url=" + Uri.EscapeDataString(target);
+                return !result.Cancelled && (appLink.Url == target || appLink.Url == incoming)
+                    ? "app_link_matched"
+                    : "app_link_mismatch";
+            }
+
+            return result.Cancelled ? "callback_cancelled" : "callback_received";
+        }
+#endif
 
         protected void OnGUI()
         {

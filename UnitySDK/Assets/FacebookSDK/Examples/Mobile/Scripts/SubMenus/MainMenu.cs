@@ -318,6 +318,9 @@ namespace Facebook.Unity.Example
         {
 #if UNITY_SDK_RUNTIME_TESTS
             ConsoleBase.InitObservation.CompleteInit(epoch, attempt, FB.IsInitialized, FB.IsLoggedIn);
+#elif UNITY_SDK_FULL_RUNTIME_TESTS
+            this.Status = FB.IsInitialized && !FB.IsLoggedIn ? "init_complete_signed_out" : "init_unexpected_state";
+            Debug.Log("UNITY_SDK_SAMPLE_RUNTIME_V1 " + this.Status);
 #else
             this.Status = "Success - Check log for details";
             this.LastResponse = "Success Response: OnInitComplete Called\n";
